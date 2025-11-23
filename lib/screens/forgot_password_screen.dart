@@ -18,7 +18,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final args = ModalRoute.of(context)?.settings.arguments as Map<String, String>?;
+    final args =
+        ModalRoute.of(context)?.settings.arguments as Map<String, String>?;
     if (args != null && args['userType'] != null) {
       _selectedUserType = args['userType']!;
     }
@@ -39,9 +40,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       } else if (e.code == 'invalid-email') {
         errorMessage = 'Invalid email format';
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(errorMessage)),
-      );
+      ScaffoldMessenger.of(
+        context.mounted ? context : context,
+      ).showSnackBar(SnackBar(content: Text(errorMessage)));
     } finally {
       setState(() => _isLoading = false);
     }
@@ -50,22 +51,23 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   void _showConfirmation() {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Recovery Email Sent'),
-        content: Text(
-          'Instructions have been sent to ${_emailController.text}\n'
+      builder:
+          (context) => AlertDialog(
+            title: const Text('Recovery Email Sent'),
+            content: Text(
+              'Instructions have been sent to ${_emailController.text}\n'
               'Please check your email to reset your password.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              Navigator.pop(context);
-            },
-            child: const Text('OK'),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  Navigator.pop(context);
+                },
+                child: const Text('OK'),
+              ),
+            ],
           ),
-        ],
-      ),
     );
   }
 
@@ -110,19 +112,47 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 items: const [
                   DropdownMenuItem(
                     value: 'Student',
-                    child: Text('Student', style:  TextStyle(fontSize: 12, fontWeight: FontWeight.bold,color: Colors.white)),
+                    child: Text(
+                      'Student',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
                   ),
                   DropdownMenuItem(
                     value: 'Transport Head',
-                    child: Text('Transport Head', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold,color: Colors.white)),
+                    child: Text(
+                      'Transport Head',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
                   ),
                   DropdownMenuItem(
                     value: 'Driver/Conductor',
-                    child: Text('Driver/Conductor', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold,color: Colors.white)),
+                    child: Text(
+                      'Driver/Conductor',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
                   ),
                   DropdownMenuItem(
                     value: 'Faculty/Staff',
-                    child: Text('Faculty/Staff', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold,color: Colors.white)),
+                    child: Text(
+                      'Faculty/Staff',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
                   ),
                 ],
                 onChanged: (String? newValue) {
@@ -158,12 +188,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 15),
                   minimumSize: const Size(double.infinity, 40),
                 ),
-                child: _isLoading
-                    ? const CircularProgressIndicator()
-                    : const Text(
-                  'Send Recovery Instructions',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
+                child:
+                    _isLoading
+                        ? const CircularProgressIndicator()
+                        : const Text(
+                          'Send Recovery Instructions',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
               ),
             ],
           ),

@@ -10,8 +10,8 @@ plugins {
 
 android {
     namespace = "com.example.fyp_feedback_flow"
-    compileSdk = flutter.compileSdkVersion.toInt()
-    ndkVersion = flutter.ndkVersion
+    compileSdk = 36
+    ndkVersion = "27.0.12077973"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11

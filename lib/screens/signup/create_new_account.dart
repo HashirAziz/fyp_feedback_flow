@@ -1,7 +1,14 @@
+// screens/signup/create_new_account_screen.dart
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:fyp_feedback_flow/routes/app_routes.dart';
 import 'package:fyp_feedback_flow/screens/signup/controller/signup_controller.dart';
-import 'package:get/get.dart';
+import 'package:fyp_feedback_flow/theme/colors.dart';
+import 'package:fyp_feedback_flow/widgets/profile_picture_widget.dart';
+import 'package:fyp_feedback_flow/widgets/user_type_dropdown.dart';
+import 'package:fyp_feedback_flow/widgets/custom_text_field.dart';
+
+import 'widgets/student_fields.dart';
 
 class CreateNewAccountScreen extends StatefulWidget {
   const CreateNewAccountScreen({super.key});
@@ -32,9 +39,15 @@ class _CreateNewAccountScreenState extends State<CreateNewAccountScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.secondaryColor,
       appBar: AppBar(
+        backgroundColor: AppColors.secondaryColor,
+        elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(
+            Icons.arrow_back_ios_rounded,
+            color: AppColors.primaryColor,
+          ),
           onPressed: () {
             Get.offNamed(AppRoutes.loginScreen);
           },
@@ -42,229 +55,275 @@ class _CreateNewAccountScreenState extends State<CreateNewAccountScreen> {
       ),
       body: SingleChildScrollView(
         child: Padding(
-          padding: const EdgeInsets.all(20.0),
+          padding: const EdgeInsets.all(24.0),
           child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Center(
-                  child: Image.asset(
-                    'assets/images/logo.png',
-                    height: 250,
-                    width: 250,
-                  ),
+                // Logo and Title
+                _buildHeaderSection(),
+                const SizedBox(height: 32),
+
+                // Profile Picture
+                ProfilePictureWidget(
+                  onImageSelected: (base64Image) {
+                    _signupController.profilePictureBase64.value = base64Image;
+                  },
                 ),
-                const Text(
-                  'Create a New Account',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black,
-                  ),
-                  textAlign: TextAlign.left,
-                ),
+                const SizedBox(height: 32),
+
+                // User Type Dropdown
+                UserTypeDropdown(controller: _signupController),
                 const SizedBox(height: 20),
-                TextFormField(
-                  controller: _signupController.emailController,
-                  style: const TextStyle(color: Colors.black),
-                  decoration: const InputDecoration(
-                    hintText: "Email",
-                    hintStyle: TextStyle(color: Colors.black),
-                    enabledBorder: OutlineInputBorder(
-                      borderSide: BorderSide(color: Colors.blue),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderSide: BorderSide(color: Colors.blue),
-                    ),
-                    fillColor: Colors.white,
-                  ),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please enter an email';
-                    }
-                    if (!value.contains('@')) {
-                      return 'Please enter a valid email';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 10),
-                //? Name Field
-                TextFormField(
-                  controller: _signupController.nameController,
-                  style: const TextStyle(color: Colors.black),
-                  decoration: const InputDecoration(
-                    hintText: "Name",
-                    hintStyle: TextStyle(color: Colors.black),
-                    enabledBorder: OutlineInputBorder(
-                      borderSide: BorderSide(color: Colors.blue),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderSide: BorderSide(color: Colors.blue),
-                    ),
-                    fillColor: Colors.white,
-                  ),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please enter your name';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 10),
-                //? Dropdown for Bus Selection
-                Obx(() {
-                  return DropdownButtonFormField<String>(
-                    value:
-                        _signupController.selectedBusRoute.value.isEmpty
-                            ? null
-                            : _signupController.selectedBusRoute.value,
-                    items:
-                        _signupController.busRoutes
-                            .map(
-                              (bus) => DropdownMenuItem(
-                                value: bus,
-                                child: Text(bus),
-                              ),
-                            )
-                            .toList(),
-                    onChanged: (value) {
-                      _signupController.selectedBusRoute.value = value ?? '';
-                    },
-                    style: const TextStyle(color: Colors.black),
-                    decoration: const InputDecoration(
-                      hintText: 'Select Bus',
-                      hintStyle: TextStyle(color: Colors.black),
-                      enabledBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: Colors.blue),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: Colors.blue),
-                      ),
-                      fillColor: Colors.white,
-                    ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please select a bus';
-                      }
-                      return null;
-                    },
-                  );
-                }),
-                const SizedBox(height: 10),
-                Obx(() {
-                  return TextFormField(
-                    controller: _signupController.passwordController,
-                    obscureText: !_signupController.showPassword.value,
-                    style: const TextStyle(color: Colors.black),
-                    decoration: InputDecoration(
-                      hintText: "Password",
-                      hintStyle: const TextStyle(color: Colors.black),
-                      enabledBorder: const OutlineInputBorder(
-                        borderSide: BorderSide(color: Colors.blue),
-                      ),
-                      focusedBorder: const OutlineInputBorder(
-                        borderSide: BorderSide(color: Colors.blue),
-                      ),
-                      fillColor: Colors.white,
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _signupController.showPassword.value
-                              ? Icons.visibility
-                              : Icons.visibility_off,
-                        ),
-                        onPressed: () {
-                          _signupController.toggleShowPassword();
-                        },
-                      ),
-                    ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter a password';
-                      }
-                      if (value.length < 6) {
-                        return 'Password must be at least 6 characters';
-                      }
-                      return null;
-                    },
-                  );
-                }),
-                const SizedBox(height: 10),
-                Obx(() {
-                  return TextFormField(
-                    controller: _signupController.confirmPasswordController,
-                    obscureText: !_signupController.showConfirmPassword.value,
-                    style: const TextStyle(color: Colors.black),
-                    decoration: InputDecoration(
-                      hintText: "Confirm Password",
-                      hintStyle: const TextStyle(color: Colors.black),
-                      enabledBorder: const OutlineInputBorder(
-                        borderSide: BorderSide(color: Colors.blue),
-                      ),
-                      focusedBorder: const OutlineInputBorder(
-                        borderSide: BorderSide(color: Colors.blue),
-                      ),
-                      fillColor: Colors.white,
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _signupController.showConfirmPassword.value
-                              ? Icons.visibility
-                              : Icons.visibility_off,
-                        ),
-                        onPressed: () {
-                          _signupController.toggleShowConfirmPassword();
-                        },
-                      ),
-                    ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please confirm your password';
-                      }
-                      if (value != _signupController.passwordController.text) {
-                        return 'Passwords do not match';
-                      }
-                      return null;
-                    },
-                  );
-                }),
-                const SizedBox(height: 30),
-                Obx(() {
-                  return ElevatedButton(
-                    onPressed:
-                        _signupController.isLoading.value
-                            ? null
-                            : () {
-                              _signupController.createAccount(_formKey);
-                            },
-                    child:
-                        _signupController.isLoading.value
-                            ? const SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2,
-                              ),
-                            )
-                            : const Text('Create Account'),
-                  );
-                }),
-                const SizedBox(height: 10),
-                TextButton(
-                  onPressed: () {
-                    Get.offNamed(AppRoutes.loginScreen);
-                  },
-                  child: const Text(
-                    'Already have an account? Login',
-                    style: TextStyle(color: Color(0xFF3591CF), fontSize: 14),
-                  ),
-                ),
+
+                // Common Fields
+                _buildCommonFields(),
+                const SizedBox(height: 16),
+
+                _buildDynamicFields(),
+
+                _buildBusRouteField(),
+
+                // Password Fields
+                _buildPasswordFields(),
+                const SizedBox(height: 32),
+
+                // Create Account Button and Login
+                _buildActionButtons(),
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildHeaderSection() {
+    return Column(
+      children: [
+        const Text(
+          'Create Account',
+          style: TextStyle(
+            fontSize: 28,
+            fontWeight: FontWeight.bold,
+            color: AppColors.primaryColor,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Fill in your details to get started',
+          style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCommonFields() {
+    return Column(
+      children: [
+        CustomTextField(
+          controller: _signupController.nameController,
+          label: 'Full Name',
+          hintText: 'Enter your full name',
+          validator:
+              (value) =>
+                  _signupController.validateRequiredField(value, 'full name'),
+          icon: Icons.person_outline,
+        ),
+        const SizedBox(height: 16),
+        CustomTextField(
+          controller: _signupController.emailController,
+          label: 'Email',
+          hintText: 'Enter your email',
+          validator: (value) {
+            if (value == null || value.isEmpty) {
+              return 'Please enter an email';
+            }
+            if (!value.contains('@')) {
+              return 'Please enter a valid email';
+            }
+            return null;
+          },
+          icon: Icons.email_outlined,
+          keyboardType: TextInputType.emailAddress,
+        ),
+        const SizedBox(height: 16),
+        Obx(() {
+          if (_signupController.isAdmin) return const SizedBox();
+          return CustomTextField(
+            controller: _signupController.phoneController,
+            label: 'Phone Number',
+            hintText: '03XX-XXXXXXX',
+            validator: _signupController.validatePhoneNumber,
+            icon: Icons.phone_outlined,
+            keyboardType: TextInputType.phone,
+          );
+        }),
+      ],
+    );
+  }
+
+  Widget _buildBusRouteField() {
+    return Obx(() {
+      if (_signupController.isAdmin) return const SizedBox();
+      return Column(
+        children: [
+          const SizedBox(height: 16),
+          CustomTextField(
+            label: 'Bus Route',
+            hintText: 'Select your bus route',
+            validator:
+                (value) =>
+                    _signupController.validateRequiredField(value, 'bus route'),
+            icon: Icons.directions_bus_outlined,
+            isDropdown: true,
+            dropdownItems: _signupController.busRoutes,
+            dropdownValue: _signupController.selectedBusRoute.value,
+            onDropdownChanged:
+                (value) => _signupController.selectedBusRoute.value = value,
+          ),
+        ],
+      );
+    });
+  }
+
+  Widget _buildDynamicFields() {
+    return Obx(() {
+      if (_signupController.isStudent) {
+        return StudentFields(controller: _signupController);
+      } else if (_signupController.isFacultyStaff) {
+        return CustomTextField(
+          label: 'Department',
+          hintText: 'Select your department',
+          validator:
+              (value) =>
+                  _signupController.validateRequiredField(value, 'department'),
+          icon: Icons.business_outlined,
+          isDropdown: true,
+          dropdownItems: _signupController.departments,
+          dropdownValue: _signupController.departmentController.text,
+          onDropdownChanged:
+              (value) => _signupController.departmentController.text = value,
+        );
+      }
+      return const SizedBox();
+    });
+  }
+
+  Widget _buildPasswordFields() {
+    return Column(
+      children: [
+        const SizedBox(height: 16),
+        CustomTextField(
+          controller: _signupController.passwordController,
+          label: 'Password',
+          hintText: 'Enter your password',
+          validator: (value) {
+            if (value == null || value.isEmpty) {
+              return 'Please enter your password';
+            }
+            if (value.length < 6) {
+              return 'Password must be at least 6 characters';
+            }
+            return null;
+          },
+          icon: Icons.lock_outline,
+          obscureText: true,
+          showPassword: _signupController.showPassword.value,
+          onTogglePassword: _signupController.toggleShowPassword,
+        ),
+        const SizedBox(height: 16),
+        CustomTextField(
+          controller: _signupController.confirmPasswordController,
+          label: 'Confirm Password',
+          hintText: 'Confirm your password',
+          validator: (value) {
+            if (value == null || value.isEmpty) {
+              return 'Please confirm your password';
+            }
+            if (value != _signupController.passwordController.text) {
+              return 'Passwords do not match';
+            }
+            return null;
+          },
+          icon: Icons.lock_outline,
+          obscureText: true,
+          showPassword: _signupController.showConfirmPassword.value,
+          onTogglePassword: _signupController.toggleShowConfirmPassword,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActionButtons() {
+    return Column(
+      children: [
+        Obx(() {
+          return ElevatedButton(
+            onPressed:
+                _signupController.isLoading.value
+                    ? null
+                    : () {
+                      _signupController.createAccount(_formKey);
+                    },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primaryColor,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              elevation: 2,
+              shadowColor: AppColors.primaryColor.withValues(alpha: 0.3),
+            ),
+            child:
+                _signupController.isLoading.value
+                    ? const SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
+                    )
+                    : const Text(
+                      'Create Account',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+          );
+        }),
+        const SizedBox(height: 20),
+        _buildLoginButton(),
+      ],
+    );
+  }
+
+  Widget _buildLoginButton() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(
+          'Already have an account? ',
+          style: TextStyle(color: Colors.grey[600], fontSize: 14),
+        ),
+        GestureDetector(
+          onTap: () {
+            Get.offNamed(AppRoutes.loginScreen);
+          },
+          child: const Text(
+            'Login',
+            style: TextStyle(
+              color: AppColors.primaryColor,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

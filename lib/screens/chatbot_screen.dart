@@ -4,7 +4,7 @@ class ChatbotScreen extends StatefulWidget {
   const ChatbotScreen({super.key});
 
   @override
-  _ChatbotScreenState createState() => _ChatbotScreenState();
+  State<ChatbotScreen> createState() => _ChatbotScreenState();
 }
 
 class _ChatbotScreenState extends State<ChatbotScreen>
@@ -121,7 +121,7 @@ class _ChatbotScreenState extends State<ChatbotScreen>
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.blue.withOpacity(0.5),
+                        color: Colors.blue.withValues(alpha: 0.5),
                         spreadRadius: 3,
                         blurRadius: 7,
                         offset: const Offset(0, 3),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fyp_feedback_flow/core/app_constants.dart';
 import 'package:fyp_feedback_flow/routes/app_routes.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -63,10 +64,22 @@ class _SelectRoleScreenState extends State<SelectRoleScreen>
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 20),
-            _buildLoginButton(context, 'Student', 'student'),
-            _buildLoginButton(context, 'Transport Head', 'transportHead'),
-            _buildLoginButton(context, 'Driver/Conductor', 'driverConductor'),
-            _buildLoginButton(context, 'Faculty/Staff', 'facultyStaff'),
+            _buildLoginButton(context, 'Student', AppConstants.student),
+            _buildLoginButton(
+              context,
+              'Transport Head',
+              AppConstants.transportHead,
+            ),
+            _buildLoginButton(
+              context,
+              'Driver/Conductor',
+              AppConstants.driverConductor,
+            ),
+            _buildLoginButton(
+              context,
+              'Faculty/Staff',
+              AppConstants.facultyStaff,
+            ),
           ],
         ),
       ),
@@ -84,10 +97,10 @@ class _SelectRoleScreenState extends State<SelectRoleScreen>
         onPressed: () async {
           final prefs = await SharedPreferences.getInstance();
           if (userType != null) {
-            await prefs.setString('userType', userType);
+            await prefs.setString(AppConstants.userTypeKey, userType);
             Get.toNamed(AppRoutes.loginScreen);
           } else {
-            await prefs.remove('userType');
+            await prefs.remove(AppConstants.userTypeKey);
           }
         },
         child: Text(

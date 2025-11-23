@@ -4,10 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 class LoginScreenAdminStaffFaculty extends StatefulWidget {
   final String userType;
 
-  const LoginScreenAdminStaffFaculty({
-    super.key,
-    required this.userType,
-  });
+  const LoginScreenAdminStaffFaculty({super.key, required this.userType});
 
   @override
   State<LoginScreenAdminStaffFaculty> createState() =>
@@ -31,9 +28,10 @@ class _LoginScreenAdminStaffFacultyState
       vsync: this,
       duration: const Duration(seconds: 2),
     )..repeat(reverse: true);
-    _scaleAnimation = Tween<double>(begin: 1.0, end: 1.1).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
+    _scaleAnimation = Tween<double>(
+      begin: 1.0,
+      end: 1.1,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
   }
 
   Future<void> _signInWithEmailPassword() async {
@@ -47,17 +45,23 @@ class _LoginScreenAdminStaffFacultyState
     setState(() => _isLoading = true);
 
     try {
-      final UserCredential userCredential =
-      await _auth.signInWithEmailAndPassword(
-        email: _emailController.text.trim(),
-        password: _passwordController.text.trim(),
-      );
+      final UserCredential userCredential = await _auth
+          .signInWithEmailAndPassword(
+            email: _emailController.text.trim(),
+            password: _passwordController.text.trim(),
+          );
 
       if (userCredential.user != null) {
         if (widget.userType == "Transport Head") {
-          Navigator.pushReplacementNamed(context, '/transportHead');
+          Navigator.pushReplacementNamed(
+            context.mounted ? context : context,
+            '/transportHead',
+          );
         } else {
-          Navigator.pushReplacementNamed(context, '/feedback');
+          Navigator.pushReplacementNamed(
+            context.mounted ? context : context,
+            '/feedback',
+          );
         }
       }
     } on FirebaseAuthException catch (e) {
@@ -70,9 +74,9 @@ class _LoginScreenAdminStaffFacultyState
         errorMessage = 'Invalid email format.';
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(errorMessage)),
-      );
+      ScaffoldMessenger.of(
+        context.mounted ? context : context,
+      ).showSnackBar(SnackBar(content: Text(errorMessage)));
     } finally {
       setState(() => _isLoading = false);
     }
@@ -157,16 +161,17 @@ class _LoginScreenAdminStaffFacultyState
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
-                child: _isLoading
-                    ? const CircularProgressIndicator()
-                    : const Text(
-                  "Login",
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.white,
-                  ),
-                ),
+                child:
+                    _isLoading
+                        ? const CircularProgressIndicator()
+                        : const Text(
+                          "Login",
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white,
+                          ),
+                        ),
               ),
               TextButton(
                 onPressed: () {

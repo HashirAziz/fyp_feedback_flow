@@ -483,7 +483,7 @@ class _RoutesMapScreenState extends State<RoutesMapScreen> {
       } else {
         setState(() => _loading = false);
       }
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context.mounted ? context : context).showSnackBar(
         const SnackBar(
           content: Text(
             'Could not fetch driving route; showing straight-line fallback if available.',
@@ -736,7 +736,9 @@ class _RoutesMapScreenState extends State<RoutesMapScreen> {
                           await _mapController.animateCamera(
                             CameraUpdate.newLatLng(_numlLatLng),
                           );
-                          Navigator.of(context).pop();
+                          Navigator.of(
+                            context.mounted ? context : context,
+                          ).pop();
                         } else {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
