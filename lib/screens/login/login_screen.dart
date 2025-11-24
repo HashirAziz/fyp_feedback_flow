@@ -158,27 +158,27 @@ class _LoginScreenState extends State<LoginScreen>
                     style: TextStyle(color: Color(0xFF3591CF)),
                   ),
                 ),
-                const SizedBox(height: 15),
-                ElevatedButton(
-                  onPressed: _loginScreenController.signInWithGoogle,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: Colors.black,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      side: const BorderSide(color: Colors.blue),
-                    ),
-                  ),
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.g_mobiledata, size: 24),
-                      SizedBox(width: 10),
-                      Text('Sign in with Google'),
-                    ],
-                  ),
-                ),
 
+                // const SizedBox(height: 15),
+                // ElevatedButton(
+                //   onPressed: _loginScreenController.signInWithGoogle,
+                //   style: ElevatedButton.styleFrom(
+                //     backgroundColor: Colors.white,
+                //     foregroundColor: Colors.black,
+                //     shape: RoundedRectangleBorder(
+                //       borderRadius: BorderRadius.circular(10),
+                //       side: const BorderSide(color: Colors.blue),
+                //     ),
+                //   ),
+                //   child: const Row(
+                //     mainAxisAlignment: MainAxisAlignment.center,
+                //     children: [
+                //       Icon(Icons.g_mobiledata, size: 24),
+                //       SizedBox(width: 10),
+                //       Text('Sign in with Google'),
+                //     ],
+                //   ),
+                // ),
                 const SizedBox(height: 10),
                 ElevatedButton(
                   onPressed: () {

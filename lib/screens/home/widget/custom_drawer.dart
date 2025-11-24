@@ -99,13 +99,10 @@ Widget buildDrawer(BuildContext context) {
                           },
                         ),
                         buildDrawerItem(
-                          icon: Icons.history,
-                          title: 'Settings',
+                          icon: Icons.account_circle,
+                          title: 'Profile Settings',
                           onTap: () {
-                            Navigator.pop(context);
-                            ProgressUtils.showInfo(
-                              message: 'Settings coming soon!',
-                            );
+                            Get.toNamed(AppRoutes.profileScreen);
                           },
                         ),
                       ],

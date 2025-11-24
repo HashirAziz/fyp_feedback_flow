@@ -8,7 +8,7 @@ abstract class UserModel {
   final String password;
   final String? profilePicture;
   final String userType;
-  final DateTime createdAt;
+  final String createdAt;
 
   UserModel({
     required this.uid,
@@ -64,7 +64,7 @@ class StudentModel extends UserModel {
       'busNumber': busNumber,
       'phoneNumber': phoneNumber,
       'feeStatus': feeStatus,
-      'createdAt': createdAt.toIso8601String(),
+      'createdAt': createdAt,
       'updatedAt': FieldValue.serverTimestamp(),
     };
   }
@@ -83,10 +83,7 @@ class StudentModel extends UserModel {
       busNumber: map['busNumber'] ?? '',
       phoneNumber: map['phoneNumber'] ?? '',
       feeStatus: map['feeStatus'] ?? 'Paid',
-      createdAt:
-          map['createdAt'] != null
-              ? DateTime.parse(map['createdAt'])
-              : DateTime.now(),
+      createdAt: map['createdAt'] ?? DateTime.now().toIso8601String(),
     );
   }
 
@@ -124,7 +121,7 @@ class FacultyStaffModel extends UserModel {
       'phoneNumber': phoneNumber,
       'department': department,
       'busNumber': busNumber,
-      'createdAt': createdAt.toIso8601String(),
+      'createdAt': createdAt,
       'updatedAt': FieldValue.serverTimestamp(),
     };
   }
@@ -139,10 +136,7 @@ class FacultyStaffModel extends UserModel {
       phoneNumber: map['phoneNumber'] ?? '',
       department: map['department'] ?? '',
       busNumber: map['busNumber'] ?? '',
-      createdAt:
-          map['createdAt'] != null
-              ? DateTime.parse(map['createdAt'])
-              : DateTime.now(),
+      createdAt: map['createdAt'] ?? DateTime.now().toIso8601String(),
     );
   }
 
@@ -168,7 +162,7 @@ class AdminModel extends UserModel {
       'password': password,
       'profilePicture': profilePicture,
       'userType': userType,
-      'createdAt': createdAt.toIso8601String(),
+      'createdAt': createdAt,
       'updatedAt': FieldValue.serverTimestamp(),
     };
   }
@@ -180,10 +174,7 @@ class AdminModel extends UserModel {
       name: map['name'] ?? '',
       password: map['password'] ?? '',
       profilePicture: map['profilePicture'],
-      createdAt:
-          map['createdAt'] != null
-              ? DateTime.parse(map['createdAt'])
-              : DateTime.now(),
+      createdAt: map['createdAt'] ?? DateTime.now().toIso8601String(),
     );
   }
 
@@ -216,7 +207,7 @@ class DriverConductorModel extends UserModel {
       'userType': userType,
       'phoneNumber': phoneNumber,
       'busNumber': busNumber,
-      'createdAt': createdAt.toIso8601String(),
+      'createdAt': createdAt,
       'updatedAt': FieldValue.serverTimestamp(),
     };
   }
@@ -230,10 +221,7 @@ class DriverConductorModel extends UserModel {
       profilePicture: map['profilePicture'],
       phoneNumber: map['phoneNumber'] ?? '',
       busNumber: map['busNumber'] ?? '',
-      createdAt:
-          map['createdAt'] != null
-              ? DateTime.parse(map['createdAt'])
-              : DateTime.now(),
+      createdAt: map['createdAt'] ?? DateTime.now().toIso8601String(),
     );
   }
 

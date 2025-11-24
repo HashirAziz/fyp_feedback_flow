@@ -195,7 +195,7 @@ class SignupController extends GetxController {
               busNumber: selectedBusRoute.value,
               phoneNumber: phoneController.text.trim(),
               feeStatus: feeStatusController.text.trim(),
-              createdAt: createdAt,
+              createdAt: createdAt.toIso8601String(),
             );
             break;
 
@@ -212,7 +212,7 @@ class SignupController extends GetxController {
               phoneNumber: phoneController.text.trim(),
               department: departmentController.text.trim(),
               busNumber: selectedBusRoute.value,
-              createdAt: createdAt,
+              createdAt: createdAt.toIso8601String(),
             );
             break;
 
@@ -228,7 +228,7 @@ class SignupController extends GetxController {
                       : profilePictureBase64.value,
               phoneNumber: phoneController.text.trim(),
               busNumber: selectedBusRoute.value,
-              createdAt: createdAt,
+              createdAt: createdAt.toIso8601String(),
             );
             break;
 
@@ -242,7 +242,7 @@ class SignupController extends GetxController {
                   profilePictureBase64.value.isEmpty
                       ? null
                       : profilePictureBase64.value,
-              createdAt: createdAt,
+              createdAt: createdAt.toIso8601String(),
             );
             break;
 

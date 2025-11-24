@@ -22,7 +22,7 @@ class QRRepository {
           email: data['email'] ?? '',
           name: data['name'] ?? '',
           password: data['password'] ?? '',
-          profilePicture: data['profilePicture'], // Optional
+          profilePicture: data['profilePicture'],
           systemId: data['systemId'] ?? '',
           shift: data['shift'] ?? '',
           semester: data['semester'] ?? '',
