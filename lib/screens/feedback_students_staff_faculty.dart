@@ -5,7 +5,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'feedback_submitted_successfully.dart';
-import 'chatbot_screen.dart'; // Add this import
+import 'chatbot/chatbot_screen.dart'; // Add this import
 
 class FeedbackStudentsStaffFaculty extends StatefulWidget {
   const FeedbackStudentsStaffFaculty({super.key});

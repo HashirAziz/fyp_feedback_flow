@@ -36,7 +36,7 @@ class _GetStartedScreenState extends State<GetStartedScreen>
   }
 
   void _navigateToLogin() {
-    Get.offNamed(AppRoutes.selectRoleScreen);
+    Get.offNamed(AppRoutes.loginScreen);
   }
 
   void _navigateToRoutesMap() {

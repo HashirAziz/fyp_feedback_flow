@@ -31,6 +31,7 @@ class QRRepository {
           phoneNumber: data['phoneNumber'] ?? '',
           feeStatus: data['feeStatus'] ?? '',
           createdAt: data['createdAt'],
+          feeImage: data['feeImage'] ?? '',
         );
       }
       return null;
@@ -75,6 +76,7 @@ class QRRepository {
           phoneNumber: data['phoneNumber'] ?? '',
           feeStatus: data['feeStatus'] ?? '',
           createdAt: data['createdAt'],
+          feeImage: data['feeImage'] ?? '',
         );
       }
       return null;

@@ -196,6 +196,7 @@ class SignupController extends GetxController {
               phoneNumber: phoneController.text.trim(),
               feeStatus: feeStatusController.text.trim(),
               createdAt: createdAt.toIso8601String(),
+              feeImage: '',
             );
             break;
 

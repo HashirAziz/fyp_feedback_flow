@@ -251,9 +251,12 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
         children: [
           // Header Section
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 24,
+              vertical: 16,
+            ).copyWith(bottom: 0),
             color: Colors.black,
-            child: const Column(
+            child: Column(
               children: [
                 Text(
                   'Scan Student QR Code',
@@ -263,7 +266,7 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-                SizedBox(height: 4),
+                const SizedBox(height: 4),
                 Text(
                   'Position the QR code within the frame',
                   style: TextStyle(color: Colors.grey, fontSize: 14),
@@ -272,7 +275,6 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
               ],
             ),
           ),
-
           // Scanner View
           Expanded(
             child: Stack(

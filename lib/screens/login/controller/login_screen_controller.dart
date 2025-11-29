@@ -3,8 +3,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:fyp_feedback_flow/routes/app_routes.dart';
 import 'package:get/get.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../services/user_service.dart';
+import '../../signup/models/user_model.dart';
 
 class LoginScreenController extends GetxController {
   late AnimationController animationController;
@@ -13,9 +15,10 @@ class LoginScreenController extends GetxController {
   final passwordController = TextEditingController();
   final auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final UserService _userService = Get.put(UserService());
+
   RxBool isLoading = false.obs;
   RxBool passwordVisible = false.obs;
-  final GoogleSignIn _googleSignIn = GoogleSignIn(scopes: ['email', 'profile']);
 
   void togglePasswordVisibility() {
     passwordVisible.value = !passwordVisible.value;
@@ -29,18 +32,17 @@ class LoginScreenController extends GetxController {
     super.onClose();
   }
 
-  // Fetch user role from Firestore
-  Future<String?> _getUserRoleFromFirestore(String uid) async {
+  // Fetch user data and store in UserService
+  Future<UserModel?> _fetchAndStoreUserData(String uid) async {
     try {
-      final docSnapshot = await _firestore.collection('users').doc(uid).get();
-
-      if (docSnapshot.exists) {
-        final userData = docSnapshot.data();
-        return userData?['userType']?.toString();
+      final userData = await _userService.fetchUserData(uid);
+      if (userData != null) {
+        _userService.setUser(userData);
+        print('User data stored in UserService: ${userData.name}');
       }
-      return null;
+      return userData;
     } catch (e) {
-      debugPrint('Error fetching user role from Firestore: $e');
+      debugPrint('Error fetching and storing user data: $e');
       return null;
     }
   }
@@ -74,104 +76,6 @@ class LoginScreenController extends GetxController {
     }
   }
 
-  Future<void> signInWithGoogle() async {
-    try {
-      showDialog(
-        context: Get.context!,
-        barrierDismissible: false,
-        builder: (context) => const Center(child: CircularProgressIndicator()),
-      );
-
-      final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
-      if (googleUser == null) {
-        Get.back();
-        return;
-      }
-
-      final GoogleSignInAuthentication googleAuth =
-          await googleUser.authentication;
-
-      final AuthCredential credential = GoogleAuthProvider.credential(
-        accessToken: googleAuth.accessToken,
-        idToken: googleAuth.idToken,
-      );
-
-      final UserCredential userCredential = await auth.signInWithCredential(
-        credential,
-      );
-
-      // Get user type from dialog
-      final String? selectedUserType = await Get.dialog<String>(
-        AlertDialog(
-          title: const Text('Select User Type'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                title: const Text('Student'),
-                onTap: () => Get.back(result: 'student'),
-              ),
-              ListTile(
-                title: const Text('Transport Head'),
-                onTap: () => Get.back(result: 'transportHead'),
-              ),
-              ListTile(
-                title: const Text('Driver/Conductor'),
-                onTap: () => Get.back(result: 'driverConductor'),
-              ),
-              ListTile(
-                title: const Text('Faculty/Staff'),
-                onTap: () => Get.back(result: 'facultyStaff'),
-              ),
-            ],
-          ),
-        ),
-      );
-
-      Get.back(); // Close the loading dialog
-
-      final User? user = userCredential.user;
-      if (user != null) {
-        // Save user data to Firestore
-        final userData = {
-          'email': user.email,
-          'name': user.displayName,
-          'userType': selectedUserType ?? 'unknown',
-          'uid': user.uid,
-          'createdAt': FieldValue.serverTimestamp(),
-        };
-
-        await _firestore
-            .collection('users')
-            .doc(user.uid)
-            .set(userData, SetOptions(merge: true));
-
-        // Save user type to shared preferences
-        final prefs = await SharedPreferences.getInstance();
-        if (selectedUserType != null) {
-          await prefs.setString('userType', selectedUserType);
-        }
-
-        // Navigate based on selected user type
-        if (selectedUserType != null) {
-          _navigateBasedOnUserRole(selectedUserType);
-        } else {
-          Get.offAllNamed(AppRoutes.homeScreen);
-        }
-      }
-    } catch (error) {
-      Get.back(); // Close the loading dialog
-      Get.snackbar(
-        'Error',
-        'Google Sign-In failed. Please try again.',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
-      debugPrint('Google Sign-In Error: $error');
-    }
-  }
-
   Future<void> signInWithEmailPassword() async {
     if (emailController.text.isEmpty || passwordController.text.isEmpty) {
       Get.snackbar(
@@ -196,72 +100,19 @@ class LoginScreenController extends GetxController {
       final User? user = userCredential.user;
 
       if (user != null) {
-        // Fetch user role from Firestore
-        final userRole = await _getUserRoleFromFirestore(user.uid);
+        // Fetch user data and store in UserService
+        final userData = await _fetchAndStoreUserData(user.uid);
 
-        if (userRole != null && userRole.isNotEmpty) {
+        if (userData != null) {
           // Save user type to shared preferences
           final prefs = await SharedPreferences.getInstance();
-          await prefs.setString('userType', userRole);
+          await prefs.setString('userType', userData.userType);
 
-          // Navigate based on user role from Firestore
-          _navigateBasedOnUserRole(userRole);
+          // Navigate based on user role
+          _navigateBasedOnUserRole(userData.userType);
         } else {
-          // If no role found in Firestore, show role selection dialog
-          final String? selectedUserType = await Get.dialog<String>(
-            AlertDialog(
-              title: const Text('Select User Type'),
-              content: const Text(
-                'No user role found. Please select your role:',
-              ),
-              actions: [
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ListTile(
-                      title: const Text('Student'),
-                      onTap: () => Get.back(result: 'student'),
-                    ),
-                    ListTile(
-                      title: const Text('Transport Head'),
-                      onTap: () => Get.back(result: 'transportHead'),
-                    ),
-                    ListTile(
-                      title: const Text('Driver/Conductor'),
-                      onTap: () => Get.back(result: 'driverConductor'),
-                    ),
-                    ListTile(
-                      title: const Text('Faculty/Staff'),
-                      onTap: () => Get.back(result: 'facultyStaff'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          );
-
-          if (selectedUserType != null) {
-            // Save selected role to Firestore
-            await _firestore.collection('users').doc(user.uid).set({
-              'userType': selectedUserType,
-              'email': user.email,
-              'updatedAt': FieldValue.serverTimestamp(),
-            }, SetOptions(merge: true));
-
-            // Save to shared preferences
-            final prefs = await SharedPreferences.getInstance();
-            await prefs.setString('userType', selectedUserType);
-
-            _navigateBasedOnUserRole(selectedUserType);
-          } else {
-            Get.snackbar(
-              'Error',
-              'Please select a user role to continue.',
-              snackPosition: SnackPosition.BOTTOM,
-              backgroundColor: Colors.red,
-              colorText: Colors.white,
-            );
-          }
+          // If no user data found, show role selection dialog
+          await _handleNewUser(user);
         }
       } else {
         Get.snackbar(
@@ -273,24 +124,7 @@ class LoginScreenController extends GetxController {
         );
       }
     } on FirebaseAuthException catch (e) {
-      String errorMessage = 'Login failed. Please try again.';
-      if (e.code == 'user-not-found') {
-        errorMessage = 'No user found with this email.';
-      } else if (e.code == 'wrong-password') {
-        errorMessage = 'Incorrect password.';
-      } else if (e.code == 'invalid-email') {
-        errorMessage = 'Invalid email format.';
-      } else if (e.code == 'user-disabled') {
-        errorMessage = 'This account has been disabled.';
-      }
-
-      Get.snackbar(
-        'Error',
-        errorMessage,
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
+      _handleAuthError(e);
     } catch (e) {
       Get.snackbar(
         'Error',
@@ -305,16 +139,173 @@ class LoginScreenController extends GetxController {
     }
   }
 
+  // Handle new user (no existing data in Firestore)
+  Future<void> _handleNewUser(User user) async {
+    final String? selectedUserType = await Get.dialog<String>(
+      AlertDialog(
+        title: const Text('Select User Type'),
+        content: const Text('No user data found. Please select your role:'),
+        actions: [
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.school),
+                title: const Text('Student'),
+                onTap: () => Get.back(result: 'student'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.work),
+                title: const Text('Faculty/Staff'),
+                onTap: () => Get.back(result: 'faculty/staff'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.admin_panel_settings),
+                title: const Text('Transport Head'),
+                onTap: () => Get.back(result: 'transporthead'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.directions_bus),
+                title: const Text('Driver/Conductor'),
+                onTap: () => Get.back(result: 'driver/conductor'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    if (selectedUserType != null) {
+      // Create basic user data in Firestore
+      final userData = {
+        'userType': selectedUserType,
+        'email': user.email,
+        'name': user.email?.split('@').first ?? 'User',
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+
+      await _firestore.collection('users').doc(user.uid).set(userData);
+
+      // Create appropriate user model and store in UserService
+      final userModel = await _createUserModel(
+        user.uid,
+        selectedUserType,
+        userData,
+      );
+      if (userModel != null) {
+        _userService.setUser(userModel);
+
+        // Save to shared preferences
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('userType', selectedUserType);
+
+        _navigateBasedOnUserRole(selectedUserType);
+      }
+    } else {
+      Get.snackbar(
+        'Error',
+        'Please select a user role to continue.',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+    }
+  }
+
+  // Create appropriate user model based on type
+  Future<UserModel?> _createUserModel(
+    String uid,
+    String userType,
+    Map<String, dynamic> data,
+  ) async {
+    switch (userType.toLowerCase()) {
+      case 'student':
+        return StudentModel(
+          uid: uid,
+          email: data['email'] ?? '',
+          name: data['name'] ?? '',
+          password: '',
+          systemId: '',
+          shift: 'Morning',
+          semester: '',
+          department: '',
+          busNumber: '',
+          phoneNumber: '',
+          feeStatus: 'Not Uploaded',
+          createdAt: DateTime.now().toIso8601String(),
+        );
+
+      case 'faculty/staff':
+        return FacultyStaffModel(
+          uid: uid,
+          email: data['email'] ?? '',
+          name: data['name'] ?? '',
+          password: '',
+          phoneNumber: '',
+          department: '',
+          busNumber: '',
+          createdAt: DateTime.now().toIso8601String(),
+        );
+
+      case 'transporthead':
+      case 'admin':
+        return AdminModel(
+          uid: uid,
+          email: data['email'] ?? '',
+          name: data['name'] ?? '',
+          password: '',
+          createdAt: DateTime.now().toIso8601String(),
+        );
+
+      case 'driver/conductor':
+        return DriverConductorModel(
+          uid: uid,
+          email: data['email'] ?? '',
+          name: data['name'] ?? '',
+          password: '',
+          phoneNumber: '',
+          busNumber: '',
+          createdAt: DateTime.now().toIso8601String(),
+        );
+
+      default:
+        return null;
+    }
+  }
+
+  // Handle Firebase auth errors
+  void _handleAuthError(FirebaseAuthException e) {
+    String errorMessage = 'Login failed. Please try again.';
+    if (e.code == 'user-not-found') {
+      errorMessage = 'No user found with this email.';
+    } else if (e.code == 'wrong-password') {
+      errorMessage = 'Incorrect password.';
+    } else if (e.code == 'invalid-email') {
+      errorMessage = 'Invalid email format.';
+    } else if (e.code == 'user-disabled') {
+      errorMessage = 'This account has been disabled.';
+    }
+
+    Get.snackbar(
+      'Error',
+      errorMessage,
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: Colors.red,
+      colorText: Colors.white,
+    );
+  }
+
   // Check if user is already logged in and navigate accordingly
   Future<void> checkExistingLogin() async {
     final user = auth.currentUser;
     if (user != null) {
       try {
-        final userRole = await _getUserRoleFromFirestore(user.uid);
-        if (userRole != null && userRole.isNotEmpty) {
-          _navigateBasedOnUserRole(userRole);
+        final userData = await _fetchAndStoreUserData(user.uid);
+        if (userData != null) {
+          _navigateBasedOnUserRole(userData.userType);
         } else {
-          // If user exists but no role, go to home screen as default
+          // If user exists but no data, go to home screen as default
           Get.offAllNamed(AppRoutes.homeScreen);
         }
       } catch (e) {

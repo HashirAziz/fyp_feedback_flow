@@ -1,6 +1,3 @@
-// models/qr_data_model.dart
-import 'dart:convert';
-
 class QRDataModel {
   final String studentName;
   final String systemId;
@@ -22,7 +19,7 @@ class QRDataModel {
       'systemId': systemId,
       'shift': shift,
       'feeStatus': feeStatus,
-      'generatedAt': generatedAt.toIso8601String(),
+      'generatedAt': generatedAt.millisecondsSinceEpoch,
     };
   }
 
@@ -32,11 +29,7 @@ class QRDataModel {
       systemId: map['systemId'] ?? '',
       shift: map['shift'] ?? '',
       feeStatus: map['feeStatus'] ?? '',
-      generatedAt: DateTime.parse(map['generatedAt']),
+      generatedAt: DateTime.fromMillisecondsSinceEpoch(map['generatedAt']),
     );
   }
-
-  String toJson() => json.encode(toMap());
-  factory QRDataModel.fromJson(String source) =>
-      QRDataModel.fromMap(json.decode(source));
 }

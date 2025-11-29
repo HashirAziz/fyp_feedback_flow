@@ -60,17 +60,17 @@ class SplashController extends GetxController
         } else if (userType == AppConstants.driverConductor) {
           Get.offNamed(AppRoutes.driverConductorDashboardScreen);
         } else {
-          Get.offNamed(AppRoutes.loginScreen);
+          Get.offNamed(AppRoutes.getStartedScreen);
         }
       } else {
-        Get.offNamed(AppRoutes.loginScreen);
+        Get.offNamed(AppRoutes.getStartedScreen);
       }
     } catch (e) {
       if (kDebugMode) {
         print('Error in splash screen: $e');
       }
       // If there's any error, redirect to login screen
-      Get.offNamed(AppRoutes.loginScreen);
+      Get.offNamed(AppRoutes.getStartedScreen);
     }
   }
 

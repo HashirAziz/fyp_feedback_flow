@@ -1,6 +1,4 @@
-// screens/qr_generator_screen.dart
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../theme/colors.dart';
@@ -15,6 +13,7 @@ class QRGeneratorScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final GenerateQrCodeController qrController =
         Get.find<GenerateQrCodeController>();
+
     return Scaffold(
       backgroundColor: AppColors.backgroundColor,
       appBar: AppBar(
@@ -67,11 +66,11 @@ class QRGeneratorScreen extends StatelessWidget {
               const SizedBox(height: 24),
 
               // Time Information
-              TimeInfoWidget(),
+              const TimeInfoWidget(),
               const SizedBox(height: 24),
 
               // QR Code Display
-              Center(child: QRCodeDisplay()),
+              const Center(child: QRCodeDisplay()),
               const SizedBox(height: 24),
 
               // Generate Button
@@ -90,6 +89,7 @@ class QRGeneratorScreen extends StatelessWidget {
   Widget _buildStudentInfoCard() {
     final GenerateQrCodeController qrController =
         Get.find<GenerateQrCodeController>();
+
     return Obx(() {
       final student = qrController.studentData.value;
       if (student == null) return const SizedBox();
@@ -184,85 +184,166 @@ class QRGeneratorScreen extends StatelessWidget {
     });
   }
 
-  // Main screen mein generate button update karein
   Widget _buildActionButtons() {
     final GenerateQrCodeController qrController =
         Get.find<GenerateQrCodeController>();
+
     return Obx(() {
       final student = qrController.studentData.value;
       final canGenerate = student?.feeStatus == 'Paid';
-      final canGenerateNow = qrController.canGenerateQRNow();
+      final canGenerateNow = qrController.canGenerateNow.value;
 
       return Column(
         children: [
           ElevatedButton(
             onPressed:
                 canGenerate && canGenerateNow
-                    ? qrController.generateQRCode
+                    ? () async {
+                      await qrController.generateQRCode();
+                    }
                     : null,
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryColor,
+              backgroundColor:
+                  canGenerate && canGenerateNow
+                      ? AppColors.primaryColor
+                      : AppColors.greyColor,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            child: const Text(
-              'Generate QR Code',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            child: Text(
+              canGenerateNow ? 'Generate QR Code' : 'Not in Bus Timing',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
             ),
           ),
 
-          if (!canGenerate) ...[
-            const SizedBox(height: 12),
+          // Refresh Button for Debugging
+          TextButton(
+            onPressed: () {
+              qrController.checkCurrentTimeValidity();
+              qrController.updateTimeInfo();
+            },
+            child: Text(
+              'Refresh Status',
+              style: TextStyle(color: AppColors.primaryColor, fontSize: 12),
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          // Status messages
+          if (!canGenerate)
             Text(
               'Fee status must be "Paid" to generate QR code',
               style: TextStyle(color: AppColors.errorColor, fontSize: 14),
               textAlign: TextAlign.center,
-            ),
-          ] else if (!canGenerateNow) ...[
-            const SizedBox(height: 12),
+            )
+          else if (!canGenerateNow)
+            FutureBuilder(
+              future: qrController.getBusTimingsForCurrentShift(),
+              builder: (context, snapshot) {
+                return Column(
+                  children: [
+                    Text(
+                      'QR code can only be generated during bus timings',
+                      style: TextStyle(color: Colors.orange, fontSize: 14),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Next: ${qrController.nextValidTime.value}',
+                      style: TextStyle(color: Colors.orange, fontSize: 12),
+                      textAlign: TextAlign.center,
+                    ),
+                    if (snapshot.hasData && snapshot.data != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        'Valid timings: ${snapshot.data!.goingTimeRange} | ${snapshot.data!.returnTimeRange}',
+                        style: TextStyle(color: Colors.orange, fontSize: 10),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ],
+                );
+              },
+            )
+          else
             Text(
-              'QR code can only be generated during bus timings',
-              style: TextStyle(color: Colors.orange, fontSize: 14),
+              '✅ QR code generation is available now!',
+              style: TextStyle(color: AppColors.successColor, fontSize: 14),
               textAlign: TextAlign.center,
             ),
-          ],
         ],
       );
     });
   }
 
   Widget _buildInstructions() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.primaryColor.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Instructions:',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: AppColors.primaryColor,
-            ),
+    final GenerateQrCodeController qrController =
+        Get.find<GenerateQrCodeController>();
+
+    return FutureBuilder(
+      future: qrController.getBusTimingsForCurrentShift(),
+      builder: (context, snapshot) {
+        String goingTime = 'Loading...';
+        String returnTime = 'Loading...';
+
+        if (snapshot.hasData && snapshot.data != null) {
+          final busTiming = snapshot.data!;
+          goingTime = busTiming.goingTimeRange;
+          returnTime = busTiming.returnTimeRange;
+        }
+
+        return Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.primaryColor.withValues(alpha: 0.05),
+            borderRadius: BorderRadius.circular(12),
           ),
-          const SizedBox(height: 8),
-          _buildInstructionItem(
-            '1. QR code will only be generated if fee status is "Paid"',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Instructions:',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primaryColor,
+                ),
+              ),
+              const SizedBox(height: 8),
+              _buildInstructionItem(
+                '1. QR code will only be generated if fee status is "Paid"',
+              ),
+              _buildInstructionItem(
+                '2. QR code is only valid during bus timings:',
+              ),
+              if (snapshot.hasData && snapshot.data != null) ...[
+                Padding(
+                  padding: const EdgeInsets.only(left: 16, top: 4),
+                  child: Text(
+                    '• Going: $goingTime',
+                    style: TextStyle(color: AppColors.greyColor, fontSize: 12),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 16, bottom: 4),
+                  child: Text(
+                    '• Return: $returnTime',
+                    style: TextStyle(color: AppColors.greyColor, fontSize: 12),
+                  ),
+                ),
+              ],
+              _buildInstructionItem(
+                '3. Each QR code expires after 2 hours for security',
+              ),
+              _buildInstructionItem('4. Generate new QR code when needed'),
+            ],
           ),
-          _buildInstructionItem('2. QR code is only valid during bus timings'),
-          _buildInstructionItem(
-            '3. Each QR code expires after 2 hours for security',
-          ),
-          _buildInstructionItem('4. Generate new QR code when needed'),
-        ],
-      ),
+        );
+      },
     );
   }
 

@@ -9,48 +9,46 @@ import '../widget/menu_items.dart';
 class HomeController extends GetxController {
   final List<HomeMenuItem> menuItems = [
     HomeMenuItem(
-      title: 'Type Feedback',
-      icon: Icons.feedback,
+      title: 'Feedback',
+      subtitle: 'Share your experience',
+      icon: Icons.feedback_rounded,
       route: AppRoutes.feedbackScreen,
-      color: Colors.blue,
-      gradient: const LinearGradient(
-        colors: [Colors.blue, Colors.lightBlue],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ),
+      color: const Color(0xFF3B82F6),
     ),
     HomeMenuItem(
       title: 'View Feedback',
-      icon: Icons.view_list,
+      subtitle: 'Check responses',
+      icon: Icons.view_list_rounded,
       route: AppRoutes.viewFeedbackScreen,
-      color: Colors.orange,
-      gradient: const LinearGradient(
-        colors: [Colors.orange, Colors.amber],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ),
+      color: const Color(0xFFF59E0B),
     ),
     HomeMenuItem(
-      title: 'Generate QR Code',
-      icon: Icons.qr_code,
+      title: 'QR Code',
+      subtitle: 'Generate codes',
+      icon: Icons.qr_code_2_rounded,
       route: AppRoutes.qrCodeScreen,
-      color: Colors.green,
-      gradient: const LinearGradient(
-        colors: [Colors.green, Colors.lightGreen],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ),
+      color: const Color(0xFF10B981),
     ),
     HomeMenuItem(
-      title: 'Profile Settings',
-      icon: Icons.person,
+      title: 'Fee Challan',
+      subtitle: 'Upload documents',
+      icon: Icons.receipt_long_rounded,
+      route: AppRoutes.uploadFeeChallanScreen,
+      color: const Color(0xFF8B5CF6),
+    ),
+    HomeMenuItem(
+      title: 'Chat Support',
+      subtitle: 'Get help instantly',
+      icon: Icons.chat_bubble_outline_rounded,
+      route: AppRoutes.chatbotScreen,
+      color: const Color(0xFFEF4444),
+    ),
+    HomeMenuItem(
+      title: 'Profile',
+      subtitle: 'Manage account',
+      icon: Icons.person_outline_rounded,
       route: AppRoutes.profileScreen,
-      color: Colors.purple,
-      gradient: const LinearGradient(
-        colors: [Colors.purple, Colors.deepPurple],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ),
+      color: const Color(0xFF6B7280),
     ),
   ];
 

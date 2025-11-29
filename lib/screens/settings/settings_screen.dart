@@ -3,7 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../chatbot_screen.dart';
+import '../chatbot/chatbot_screen.dart';
 import 'services/routes_list.dart';
 
 class SettingsScreen extends StatefulWidget {

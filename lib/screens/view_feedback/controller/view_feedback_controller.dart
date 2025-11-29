@@ -14,6 +14,7 @@ class ViewFeedbackController extends GetxController {
   final RxBool _isLoadingMore = false.obs;
   final RxBool _hasMoreData = true.obs;
   final RxString _error = ''.obs;
+  String? userType;
 
   // Getters
   List<ViewFeedback> get feedbacks => _feedbacks;
@@ -21,6 +22,15 @@ class ViewFeedbackController extends GetxController {
   bool get isLoadingMore => _isLoadingMore.value;
   bool get hasMoreData => _hasMoreData.value;
   String get error => _error.value;
+
+  @override
+  void onInit() {
+    super.onInit();
+    final args = Get.arguments;
+    if (args != null) {
+      userType = args;
+    }
+  }
 
   // For initial load
   Future<void> loadInitialFeedbacks(String userId) async {
@@ -30,6 +40,7 @@ class ViewFeedbackController extends GetxController {
     try {
       final initialFeedbacks = await viewFeedbackRepo.getFeedbacksPaginated(
         userId: userId,
+        userType: userType,
         lastDocument: null,
       );
 
@@ -58,6 +69,7 @@ class ViewFeedbackController extends GetxController {
 
       final newFeedbacks = await viewFeedbackRepo.getFeedbacksPaginated(
         userId: userId,
+        userType: userType,
         lastDocument: lastDocument,
       );
 

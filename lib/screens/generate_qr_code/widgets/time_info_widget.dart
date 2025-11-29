@@ -10,6 +10,7 @@ class TimeInfoWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final GenerateQrCodeController controller =
         Get.find<GenerateQrCodeController>();
+
     return Obx(() {
       if (controller.studentData.value == null) return const SizedBox();
 
@@ -47,7 +48,8 @@ class TimeInfoWidget extends StatelessWidget {
               controller.currentTimeSlot.value,
             ),
             _buildInfoRow('Next Valid Time:', controller.nextValidTime.value),
-            _buildTimeTable(),
+            const SizedBox(height: 12),
+            _buildBusTimingsTable(),
           ],
         ),
       );
@@ -72,7 +74,7 @@ class TimeInfoWidget extends StatelessWidget {
           ),
           Expanded(
             child: Text(
-              value,
+              value.isNotEmpty ? value : 'Loading...',
               style: TextStyle(
                 color: AppColors.textColor,
                 fontWeight: FontWeight.w600,
@@ -84,48 +86,58 @@ class TimeInfoWidget extends StatelessWidget {
     );
   }
 
-  Widget _buildTimeTable() {
+  Widget _buildBusTimingsTable() {
     final GenerateQrCodeController controller =
         Get.find<GenerateQrCodeController>();
-    final isMorning =
-        controller.studentData.value!.shift.toLowerCase() == 'morning';
 
-    return Container(
-      margin: const EdgeInsets.only(top: 16),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.primaryColor.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: AppColors.primaryColor.withValues(alpha: 0.2),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '${isMorning ? 'Morning' : 'Evening'} Shift Timings:',
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              color: AppColors.primaryColor,
+    return FutureBuilder(
+      future: controller.getBusTimingsForCurrentShift(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        if (snapshot.hasError || !snapshot.hasData) {
+          return Text(
+            'Unable to load bus timings',
+            style: TextStyle(color: AppColors.errorColor),
+          );
+        }
+
+        final busTiming = snapshot.data!;
+
+        return Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.primaryColor.withValues(alpha: 0.05),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: AppColors.primaryColor.withValues(alpha: 0.2),
             ),
           ),
-          const SizedBox(height: 8),
-          if (isMorning) ...[
-            _buildTimeSlot('Going Time:', '6:00 AM - 8:00 AM'),
-            _buildTimeSlot('Return Time:', '12:30 PM - 1:30 PM'),
-          ] else ...[
-            _buildTimeSlot('Going Time:', '2:00 PM - 3:00 PM'),
-            _buildTimeSlot('Return Time:', '6:30 PM - 7:30 PM'),
-          ],
-        ],
-      ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${controller.studentData.value!.shift} Shift Bus Timings:',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primaryColor,
+                ),
+              ),
+              const SizedBox(height: 8),
+              _buildTimeSlot('Going Time:', busTiming.goingTimeRange),
+              _buildTimeSlot('Return Time:', busTiming.returnTimeRange),
+            ],
+          ),
+        );
+      },
     );
   }
 
   Widget _buildTimeSlot(String time, String range) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
           SizedBox(
@@ -135,12 +147,14 @@ class TimeInfoWidget extends StatelessWidget {
               style: TextStyle(color: AppColors.greyColor, fontSize: 12),
             ),
           ),
-          Text(
-            range,
-            style: TextStyle(
-              color: AppColors.textColor,
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
+          Expanded(
+            child: Text(
+              range,
+              style: TextStyle(
+                color: AppColors.textColor,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
         ],

@@ -1,4 +1,4 @@
-// controllers/generate_qr_code_controller.dart
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import '../../../core/repository/auth_repository.dart';
 import '../../signup/models/user_model.dart';
 import '../models/qr_data_model.dart';
+import '../models/qr_validation_result_model.dart';
 import '../repository/qr_repository.dart';
 import '../services/qr_service.dart';
 
@@ -23,11 +24,19 @@ class GenerateQrCodeController extends GetxController {
   var nextValidTime = ''.obs;
   var errorMessage = ''.obs;
   var validationMessage = ''.obs;
+  var canGenerateNow = false.obs;
 
   @override
   void onInit() {
     super.onInit();
     loadStudentData();
+
+    // Real-time validation check every 30 seconds
+    Timer.periodic(const Duration(seconds: 30), (timer) {
+      if (studentData.value != null) {
+        checkCurrentTimeValidity();
+      }
+    });
   }
 
   Future<void> loadStudentData() async {
@@ -47,7 +56,8 @@ class GenerateQrCodeController extends GetxController {
 
       if (student != null) {
         studentData.value = student;
-        updateTimeInfo();
+        await updateTimeInfo();
+        await checkCurrentTimeValidity();
       } else {
         errorMessage.value = 'Student data not found';
       }
@@ -58,7 +68,29 @@ class GenerateQrCodeController extends GetxController {
     }
   }
 
-  void generateQRCode() {
+  // Real-time validation check
+  Future<void> checkCurrentTimeValidity() async {
+    if (studentData.value == null) return;
+
+    try {
+      final isValid = await _qrService.isCurrentlyValidTime(
+        studentData.value!.shift,
+      );
+      canGenerateNow.value = isValid;
+
+      print('=== REAL-TIME VALIDATION CHECK ===');
+      print('Current Time: ${DateTime.now()}');
+      print('Shift: ${studentData.value!.shift}');
+      print('Can Generate Now: $isValid');
+      print('Current Time Slot: ${currentTimeSlot.value}');
+      print('Next Valid Time: ${nextValidTime.value}');
+      print('=== END CHECK ===');
+    } catch (e) {
+      print('Error in checkCurrentTimeValidity: $e');
+    }
+  }
+
+  Future<void> generateQRCode() async {
     try {
       if (studentData.value == null) {
         errorMessage.value = 'Student data not available';
@@ -71,8 +103,11 @@ class GenerateQrCodeController extends GetxController {
       }
 
       // Check if current time is valid for QR generation
-      if (!_qrService.isCurrentlyValidTime(studentData.value!.shift)) {
-        Get.dialog(_buildTimeRestrictionDialog());
+      final isValid = await _qrService.isCurrentlyValidTime(
+        studentData.value!.shift,
+      );
+      if (!isValid) {
+        Get.dialog(await _buildTimeRestrictionDialog());
         return;
       }
 
@@ -87,11 +122,11 @@ class GenerateQrCodeController extends GetxController {
       qrDataString.value = _qrService.generateShortQRData(qrData);
 
       // Update validation status with detailed message
-      final validationResult = _qrService.isQRValid(qrData);
+      final validationResult = await _qrService.isQRValid(qrData);
       isQRValid.value = validationResult.isValid;
       validationMessage.value = validationResult.message;
 
-      updateTimeInfo();
+      await updateTimeInfo();
 
       Get.snackbar(
         'Success',
@@ -105,12 +140,12 @@ class GenerateQrCodeController extends GetxController {
     }
   }
 
-  void updateTimeInfo() {
+  Future<void> updateTimeInfo() async {
     if (studentData.value != null) {
-      currentTimeSlot.value = _qrService.getCurrentTimeSlot(
+      currentTimeSlot.value = await _qrService.getCurrentTimeSlot(
         studentData.value!.shift,
       );
-      nextValidTime.value = _qrService.getNextValidTime(
+      nextValidTime.value = await _qrService.getNextValidTime(
         studentData.value!.shift,
       );
 
@@ -121,7 +156,7 @@ class GenerateQrCodeController extends GetxController {
             qrDataString.value,
             studentData.value!,
           );
-          final validationResult = _qrService.isQRValid(qrData);
+          final validationResult = await _qrService.isQRValid(qrData);
           isQRValid.value = validationResult.isValid;
           validationMessage.value = validationResult.message;
         } catch (e) {
@@ -130,6 +165,36 @@ class GenerateQrCodeController extends GetxController {
         }
       }
     }
+  }
+
+  Future<BusTiming?> getBusTimingsForCurrentShift() async {
+    if (studentData.value == null) return null;
+    return await _qrService.getBusTiming(studentData.value!.shift);
+  }
+
+  // Time restriction dialog
+  Future<Widget> _buildTimeRestrictionDialog() async {
+    final shift = studentData.value?.shift ?? '';
+    final nextValidTime = await _qrService.getNextValidTime(shift);
+    final busTiming = await getBusTimingsForCurrentShift();
+
+    String message = 'QR codes can only be generated during bus timings:\n\n';
+
+    if (busTiming != null) {
+      message += '• Going Time: ${busTiming.goingTimeRange}\n';
+      message += '• Return Time: ${busTiming.returnTimeRange}\n\n';
+    }
+
+    message += 'Next available time: $nextValidTime';
+
+    return AlertDialog(
+      title: const Text('QR Generation Restricted'),
+      icon: const Icon(Icons.access_time, color: Colors.orange),
+      content: Text(message),
+      actions: [
+        TextButton(onPressed: () => Get.back(), child: const Text('OK')),
+      ],
+    );
   }
 
   Future<void> validateQRCode(String scannedData) async {
@@ -158,7 +223,9 @@ class GenerateQrCodeController extends GetxController {
       final qrData = _qrService.parseQRData(scannedData, student);
       final validationResult = _qrService.isQRValid(qrData);
 
-      Get.dialog(_buildValidationDialog(student, qrData, validationResult));
+      Get.dialog(
+        _buildValidationDialog(student, qrData, await validationResult),
+      );
     } catch (e) {
       Get.dialog(
         _buildErrorDialog('Invalid QR code format or corrupted data: $e'),
@@ -168,35 +235,6 @@ class GenerateQrCodeController extends GetxController {
     }
   }
 
-  Widget _buildTimeRestrictionDialog() {
-    final shift = studentData.value?.shift ?? '';
-    String message = '';
-
-    if (shift.toLowerCase() == 'morning') {
-      message =
-          'QR codes can only be generated during morning bus timings:\n\n'
-          '• Going Time: 6:00 AM - 8:00 AM\n'
-          '• Return Time: 12:30 PM - 1:30 PM\n\n'
-          'Next available time: ${_qrService.getNextValidTime(shift)}';
-    } else if (shift.toLowerCase() == 'evening') {
-      message =
-          'QR codes can only be generated during evening bus timings:\n\n'
-          '• Going Time: 2:00 PM - 3:00 PM\n'
-          '• Return Time: 6:30 PM - 7:30 PM\n\n'
-          'Next available time: ${_qrService.getNextValidTime(shift)}';
-    }
-
-    return AlertDialog(
-      title: const Text('QR Generation Restricted'),
-      icon: const Icon(Icons.access_time, color: Colors.orange),
-      content: Text(message),
-      actions: [
-        TextButton(onPressed: () => Get.back(), child: const Text('OK')),
-      ],
-    );
-  }
-
-  // UPDATED METHOD: Show complete student information in validation dialog
   Widget _buildValidationDialog(
     StudentModel student,
     QRDataModel qrData,
@@ -216,9 +254,7 @@ class GenerateQrCodeController extends GetxController {
           children: [
             // Student Profile Section
             _buildStudentProfileSection(student),
-
             const SizedBox(height: 16),
-
             // QR Validation Details
             _buildValidationDetails(qrData, result),
           ],
@@ -290,9 +326,7 @@ class GenerateQrCodeController extends GetxController {
             ),
           ],
         ),
-
         const SizedBox(height: 12),
-
         // Student Details
         Container(
           width: double.infinity,
@@ -399,10 +433,5 @@ class GenerateQrCodeController extends GetxController {
         TextButton(onPressed: () => Get.back(), child: const Text('OK')),
       ],
     );
-  }
-
-  bool canGenerateQRNow() {
-    if (studentData.value == null) return false;
-    return _qrService.isCurrentlyValidTime(studentData.value!.shift);
   }
 }

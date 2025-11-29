@@ -1,31 +1,36 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:fyp_feedback_flow/screens/bus_routes/bus_routes_screen.dart';
-import 'package:fyp_feedback_flow/screens/generate_qr_code/bindings/generate_qr_code_bindings.dart';
-import 'package:fyp_feedback_flow/screens/get_started/get_started_screen.dart';
-import 'package:fyp_feedback_flow/screens/profile/profile_screen.dart';
-import 'package:fyp_feedback_flow/screens/select_role_screen.dart';
-import 'package:fyp_feedback_flow/screens/signup/create_new_account.dart';
-import 'package:fyp_feedback_flow/screens/home/home_screen.dart';
-import 'package:fyp_feedback_flow/screens/splash/bindings/splash_bindings.dart';
-import 'package:fyp_feedback_flow/screens/splash/splash_screen.dart';
-import 'package:fyp_feedback_flow/screens/login/login_screen.dart';
-import 'package:fyp_feedback_flow/screens/student_feedback/binding/student_feedback_bindings.dart';
-import 'package:fyp_feedback_flow/screens/student_feedback/student_feedback_page.dart';
-import 'package:fyp_feedback_flow/screens/view_feedback/bindings/view_feedback_bindings.dart';
 import 'package:get/get.dart';
 
 import '../screens/admin_dashboard/admin_dashboard_screen.dart';
 import '../screens/admin_dashboard/bindings/admin_dashboard_bindings.dart';
-import '../screens/chatbot_screen.dart';
+import '../screens/bus_routes/bus_routes_screen.dart';
+import '../screens/bus_timings/timing_management_screen.dart';
+import '../screens/chatbot/chatbot_screen.dart';
 import '../screens/driver_dashboard/driver_dashboard_bindings.dart';
 import '../screens/driver_dashboard/driver_dashboard_page.dart';
 import '../screens/feedback_submitted_successfully.dart';
 import '../screens/forgot_password_screen.dart';
+import '../screens/generate_qr_code/bindings/generate_qr_code_bindings.dart';
 import '../screens/generate_qr_code/generate_qr_code_page.dart';
+import '../screens/get_started/get_started_screen.dart';
 import '../screens/home/binding/home_binding.dart';
+import '../screens/home/home_screen.dart';
+import '../screens/login/login_screen.dart';
 import '../screens/profile/profile_bindings.dart';
+import '../screens/profile/profile_screen.dart';
 import '../screens/scan_qr/bindings/scan_qr_bindings.dart';
 import '../screens/scan_qr/scan_qr_page.dart';
+import '../screens/select_role_screen.dart';
+import '../screens/settings/settings_screen.dart';
+import '../screens/signup/create_new_account.dart';
+import '../screens/splash/bindings/splash_bindings.dart';
+import '../screens/splash/splash_screen.dart';
+import '../screens/student_feedback/binding/student_feedback_bindings.dart';
+import '../screens/student_feedback/student_feedback_page.dart';
+import '../screens/upload_fee_challan/upload_fee_challan_screen.dart';
+import '../screens/verify_fee_challan/student_verification_list_screen.dart';
+import '../screens/verify_fee_challan/verify_fee_challan_screen.dart';
+import '../screens/view_feedback/bindings/view_feedback_bindings.dart';
 import '../screens/view_feedback/view_feedback_page.dart';
 
 class AppRoutes {
@@ -48,6 +53,11 @@ class AppRoutes {
   static const String driverConductorDashboardScreen =
       '/driver-conductor-dashboard-screen';
   static const String profileScreen = '/profile-screen';
+  static const String uploadFeeChallanScreen = '/upload-fee-challan-screen';
+  static const String busTimingScreen = '/bus-timing-screen';
+  static const String settingsScreen = '/settings-screen';
+  static const String verifyFeeChallanScreen = '/verify-fee-challan-screen';
+  static const String verifyStudentListScreen = '/verify-student-list-screen';
 
   static List<GetPage<dynamic>>? pages = [
     GetPage(
@@ -117,5 +127,13 @@ class AppRoutes {
     GetPage(name: selectRoleScreen, page: () => SelectRoleScreen()),
     GetPage(name: getStartedScreen, page: () => GetStartedScreen()),
     GetPage(name: routesMapScreen, page: () => const RoutesMapScreen()),
+    GetPage(name: uploadFeeChallanScreen, page: () => UploadFeeChallanScreen()),
+    GetPage(name: busTimingScreen, page: () => TimingManagementScreen()),
+    GetPage(name: settingsScreen, page: () => SettingsScreen()),
+    GetPage(name: verifyFeeChallanScreen, page: () => VerifyFeeChallanScreen()),
+    GetPage(
+      name: verifyStudentListScreen,
+      page: () => StudentVerificationListScreen(),
+    ),
   ];
 }

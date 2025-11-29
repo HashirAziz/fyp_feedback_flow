@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../chatbot_screen.dart';
+import '../../chatbot/chatbot_screen.dart';
 
 Widget buildChatbotSection() {
   return Container(

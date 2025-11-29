@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import '../../generate_qr_code/models/qr_validation_result_model.dart';
 import '../models/scan_result_model.dart';
 import '../models/scanned_student_model.dart';
 import '../repository/qr_scanner_repository.dart';
@@ -7,7 +8,7 @@ import '../widgets/scan_result_dialog.dart';
 
 class QRScannerController extends GetxController {
   final QRScannerRepository _repository = QRScannerRepository();
-  final QRScannerService _service = QRScannerService();
+  final QRScannerService service = QRScannerService();
 
   // Observables
   var isLoading = false.obs;
@@ -15,6 +16,24 @@ class QRScannerController extends GetxController {
   var errorMessage = ''.obs;
   var positionMessage = ''.obs;
   var scanHistory = <ScanResultModel>[].obs;
+  var currentSessionTimes = <String, String>{}.obs;
+
+  @override
+  void onInit() {
+    super.onInit();
+    _loadCurrentSessionTimes();
+  }
+
+  // Load current session times
+  Future<void> _loadCurrentSessionTimes() async {
+    try {
+      final times = await service.getCurrentSessionTimes();
+      currentSessionTimes.value = times;
+    } catch (e) {
+      print('Error loading session times: $e');
+      currentSessionTimes.value = {'going': 'N/A', 'return': 'N/A'};
+    }
+  }
 
   // Show position guidance message
   void showPositionMessage() {
@@ -38,7 +57,7 @@ class QRScannerController extends GetxController {
       positionMessage.value = '';
 
       // Extract system ID from QR code
-      final systemId = _service.extractSystemIdFromQR(scannedData);
+      final systemId = service.extractSystemIdFromQR(scannedData);
 
       if (systemId.isEmpty) {
         errorMessage.value = 'Invalid QR code: System ID not found';
@@ -74,14 +93,14 @@ class QRScannerController extends GetxController {
       }
 
       // Validate QR code with time-based restrictions
-      final validationResult = await _service.validateQRCode(
+      final validationResult = await service.validateQRCode(
         student,
         scannedData,
       );
 
       // Get current session and scan type
-      final currentSession = _service.getCurrentSession();
-      final currentScanType = _service.getCurrentScanType(currentSession);
+      final currentSession = service.getCurrentSession();
+      final currentScanType = await service.getCurrentScanType(currentSession);
 
       // Create scan result
       final result = ScanResultModel(
@@ -119,7 +138,6 @@ class QRScannerController extends GetxController {
     } catch (e) {
       errorMessage.value = 'Scan failed: $e';
       await _saveInvalidScan(scannedData, 'Scan failed: $e');
-      throw Exception('Scan failed: $e');
     } finally {
       isLoading.value = false;
     }
@@ -148,7 +166,7 @@ class QRScannerController extends GetxController {
         message: errorMessage,
         scannedAt: DateTime.now(),
         qrData: scannedData,
-        scanType: _service.getCurrentSession(),
+        scanType: service.getCurrentSession(),
         scanSubType: 'unknown',
         isDuplicate: false,
       );
@@ -156,13 +174,19 @@ class QRScannerController extends GetxController {
       await _repository.saveScanHistory(invalidResult);
       scanHistory.insert(0, invalidResult);
     } catch (e) {
-      throw Exception('Failed to save invalid scan: $e');
+      print('Failed to save invalid scan: $e');
     }
   }
 
   // Get current session times for display
-  Map<String, String> getCurrentSessionTimes() {
-    return _service.getCurrentSessionTimes();
+  Future<Map<String, String>> getCurrentSessionTimes() async {
+    return await service.getCurrentSessionTimes();
+  }
+
+  // Get bus timing for current session
+  Future<BusTiming?> getCurrentSessionBusTiming() async {
+    final currentSession = service.getCurrentSession();
+    return await service.getBusTiming(currentSession);
   }
 
   // Get current session scan summary
@@ -176,13 +200,8 @@ class QRScannerController extends GetxController {
     }
   }
 
-  // Get today's scan count
-  Future<int> getTodayScanCount() async {
-    try {
-      // This would need to be implemented in repository
-      return 0;
-    } catch (e) {
-      throw Exception('Error getting today\'s scan count: $e');
-    }
+  // Refresh session times
+  Future<void> refreshSessionTimes() async {
+    await _loadCurrentSessionTimes();
   }
 }

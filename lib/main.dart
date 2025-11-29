@@ -4,10 +4,13 @@ import 'package:fyp_feedback_flow/core/bindings/initial_bindings.dart';
 import 'package:fyp_feedback_flow/routes/app_routes.dart';
 import 'package:get/get.dart';
 import 'firebase_options.dart';
+import 'services/user_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  // Initialize GetX services
+  await Get.putAsync(() async => UserService());
   runApp(const MyApp());
 }
 

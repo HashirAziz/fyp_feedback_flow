@@ -1,12 +1,16 @@
 // Drawer code with logout at absolute bottom
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../routes/app_routes.dart';
-import '../../../utils/progress_utils.dart';
+import '../../../services/user_service.dart';
+import '../../../theme/colors.dart';
 import '../controller/home_controller.dart';
 
 Widget buildDrawer(BuildContext context) {
+  final userServive = Get.find<UserService>();
   return Drawer(
     width: MediaQuery.of(context).size.width * 0.75,
     shape: const RoundedRectangleBorder(
@@ -22,11 +26,12 @@ Widget buildDrawer(BuildContext context) {
         ),
       ),
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.start,
         children: [
           // Drawer Header
           Container(
             height: 200,
-            padding: const EdgeInsets.only(top: 50, left: 20, bottom: 20),
+            padding: const EdgeInsets.only(top: 50, bottom: 20),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -45,7 +50,31 @@ Widget buildDrawer(BuildContext context) {
                       ),
                     ],
                   ),
-                  child: const Icon(Icons.person, size: 30, color: Colors.blue),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: AppColors.primaryColor.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child:
+                        userServive.studentUser?.profilePicture != null
+                            ? ClipOval(
+                              child: Image.memory(
+                                base64.decode(
+                                  userServive.studentUser?.profilePicture ?? '',
+                                ),
+                                fit: BoxFit.cover,
+                              ),
+                            )
+                            : Icon(
+                              Icons.person,
+                              size: 30,
+                              color: AppColors.primaryColor.withValues(
+                                alpha: 0.5,
+                              ),
+                            ),
+                  ),
                 ),
                 const SizedBox(height: 15),
                 const Text(
@@ -58,7 +87,7 @@ Widget buildDrawer(BuildContext context) {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  'test@gmail.com',
+                  userServive.currentUser?.email ?? 'No Email',
                   style: TextStyle(
                     fontSize: 14,
                     color: Colors.white.withValues(alpha: 0.8),

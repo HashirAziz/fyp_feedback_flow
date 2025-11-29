@@ -11,129 +11,122 @@ class QRCodeDisplay extends StatelessWidget {
   Widget build(BuildContext context) {
     final GenerateQrCodeController controller =
         Get.find<GenerateQrCodeController>();
+
     return Obx(() {
       if (controller.qrDataString.value.isEmpty) {
-        return _buildPlaceholder();
+        return Container(
+          padding: const EdgeInsets.all(40),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.05),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.qr_code_2,
+                size: 80,
+                color: AppColors.greyColor.withValues(alpha: 0.5),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'No QR Code Generated',
+                style: TextStyle(
+                  color: AppColors.greyColor,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Generate a QR code to display here',
+                style: TextStyle(
+                  color: AppColors.greyColor.withValues(alpha: 0.7),
+                  fontSize: 12,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        );
       }
 
-      return Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.1),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+      return Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
             ),
-            child: QrImageView(
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            QrImageView(
               data: controller.qrDataString.value,
               version: QrVersions.auto,
               size: 200,
               backgroundColor: Colors.white,
             ),
-          ),
-          const SizedBox(height: 16),
-          _buildStatusIndicator(),
-          const SizedBox(height: 16),
-          Text(
-            'System ID: ${controller.studentData.value?.systemId ?? ''}',
-            style: TextStyle(color: AppColors.greyColor, fontSize: 14),
-          ),
-        ],
-      );
-    });
-  }
-
-  Widget _buildStatusIndicator() {
-    final GenerateQrCodeController controller =
-        Get.find<GenerateQrCodeController>();
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color:
-            controller.isQRValid.value
-                ? AppColors.successColor.withValues(alpha: 0.1)
-                : AppColors.errorColor.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color:
-              controller.isQRValid.value
-                  ? AppColors.successColor
-                  : AppColors.errorColor,
-        ),
-      ),
-      child: Column(
-        children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                controller.isQRValid.value ? Icons.check_circle : Icons.error,
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
                 color:
                     controller.isQRValid.value
-                        ? AppColors.successColor
-                        : AppColors.errorColor,
+                        ? AppColors.successColor.withValues(alpha: 0.1)
+                        : AppColors.errorColor.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(20),
               ),
-              const SizedBox(width: 8),
-              Text(
-                controller.isQRValid.value
-                    ? 'QR Code Valid'
-                    : 'QR Code Invalid',
-                style: TextStyle(
-                  color:
-                      controller.isQRValid.value
-                          ? AppColors.successColor
-                          : AppColors.errorColor,
-                  fontWeight: FontWeight.w600,
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    controller.isQRValid.value
+                        ? Icons.check_circle
+                        : Icons.error,
+                    size: 16,
+                    color:
+                        controller.isQRValid.value
+                            ? AppColors.successColor
+                            : AppColors.errorColor,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    controller.isQRValid.value ? 'Valid' : 'Invalid',
+                    style: TextStyle(
+                      color:
+                          controller.isQRValid.value
+                              ? AppColors.successColor
+                              : AppColors.errorColor,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-          if (controller.validationMessage.value.isNotEmpty) ...[
+            ),
             const SizedBox(height: 8),
             Text(
               controller.validationMessage.value,
+              style: TextStyle(color: AppColors.greyColor, fontSize: 12),
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color:
-                    controller.isQRValid.value
-                        ? AppColors.successColor
-                        : AppColors.errorColor,
-                fontSize: 12,
-              ),
             ),
           ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPlaceholder() {
-    return Container(
-      width: 200,
-      height: 200,
-      decoration: BoxDecoration(
-        color: Colors.grey[100],
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey[300]!),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.qr_code_2, size: 50, color: Colors.grey[400]),
-          const SizedBox(height: 8),
-          Text(
-            'Generate QR Code',
-            style: TextStyle(color: Colors.grey[600], fontSize: 12),
-          ),
-        ],
-      ),
-    );
+        ),
+      );
+    });
   }
 }

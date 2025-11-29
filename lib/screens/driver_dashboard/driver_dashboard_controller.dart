@@ -3,7 +3,7 @@ import 'package:fyp_feedback_flow/routes/app_routes.dart';
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class DriverDashboardController extends GetxController {
   // Observables
@@ -22,10 +22,10 @@ class DriverDashboardController extends GetxController {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   @override
-  void onInit() {
+  void onInit() async {
     super.onInit();
-    loadDriverData();
-    // loadTodayStats();
+    await loadDriverData();
+    loadScanStats();
   }
 
   // Load driver data from Firestore
@@ -62,22 +62,15 @@ class DriverDashboardController extends GetxController {
   }
 
   // Load today's scan statistics
-  Future<void> loadTodayStats() async {
+  Future<void> loadScanStats() async {
     try {
-      String todayDate = DateFormat('yyyy-MM-dd').format(DateTime.now());
-
       QuerySnapshot scansSnapshot =
           await _firestore
               .collection('scanHistory')
-              .where(
-                'scannedAt',
-                isGreaterThanOrEqualTo: '${todayDate}T00:00:00',
-              )
-              .where(
-                'scannedBy',
-                isEqualTo: 'conductor',
-              ) // or 'driver' based on your logic
+              .where('scannerEmail', isEqualTo: driverEmail.value)
               .get();
+
+      print('Scans Snapshot: ${scansSnapshot.docs.length}');
 
       int total = scansSnapshot.docs.length;
       int valid =
@@ -123,6 +116,13 @@ class DriverDashboardController extends GetxController {
       icon: Icons.feedback,
       color: Colors.orange,
       route: AppRoutes.feedbackScreen,
+    ),
+    DashboardItem(
+      title: "Bus Timings",
+      subtitle: "Manage bus schedule",
+      icon: Icons.schedule,
+      color: Colors.red,
+      route: AppRoutes.busTimingScreen,
     ),
     DashboardItem(
       title: "My Profile",
@@ -173,7 +173,7 @@ class DriverDashboardController extends GetxController {
 
   void refreshData() async {
     isLoading.value = true;
-    await Future.wait([loadDriverData(), loadTodayStats()]);
+    await Future.wait([loadDriverData(), loadScanStats()]);
     isLoading.value = false;
     Get.snackbar(
       'Success',
@@ -207,6 +207,55 @@ class DriverDashboardController extends GetxController {
     } catch (e) {
       throw Exception('Failed to fetch recent scans');
     }
+  }
+
+  Future<void> logout() async {
+    Get.dialog(
+      AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(
+          'Logout',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: const Color(0xFF1F2937),
+          ),
+        ),
+        content: Text(
+          'Are you sure you want to logout?',
+          style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(),
+            child: Text(
+              'Cancel',
+              style: TextStyle(
+                color: Colors.grey[600],
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () async {
+              Get.back();
+              final firebase = FirebaseAuth.instance;
+              await firebase.signOut();
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.clear();
+              Get.offAllNamed('/login-screen');
+            },
+            child: const Text(
+              'Logout',
+              style: TextStyle(
+                color: Color(0xFFEF4444),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

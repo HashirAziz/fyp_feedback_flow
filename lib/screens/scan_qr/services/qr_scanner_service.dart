@@ -1,33 +1,84 @@
 import 'dart:convert';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+import 'package:fyp_feedback_flow/core/extension/time_of_day_extensions.dart';
+import '../../generate_qr_code/models/qr_validation_result_model.dart';
 import '../models/scanned_student_model.dart';
-import '../repository/qr_scanner_repository.dart';
 
 class QRScannerService {
-  final QRScannerRepository _repository = QRScannerRepository();
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  // Time configurations for different sessions
-  static const Map<String, Map<String, int>> _sessionTimes = {
-    'morning': {
-      'startHour': 0, // 6:00 AM
-      'startMinute': 0,
-      'endHour': 8, // 8:00 AM
-      'endMinute': 0,
-      'returnStartHour': 12, // 12:30 PM
-      'returnStartMinute': 30,
-      'returnEndHour': 13, // 1:30 PM
-      'returnEndMinute': 30,
-    },
-    'evening': {
-      'startHour': 14, // 2:00 PM
-      'startMinute': 0,
-      'endHour': 16, // 4:00 PM
-      'endMinute': 0,
-      'returnStartHour': 18, // 6:00 PM
-      'returnStartMinute': 0,
-      'returnEndHour': 01, // 8:00 PM
-      'returnEndMinute': 0,
-    },
+  // Default bus timings if Firebase fails
+  static final Map<String, BusTiming> _defaultBusTimings = {
+    'morning': BusTiming(
+      displayName: 'Morning',
+      goingStart: TimeOfDay(hour: 6, minute: 0),
+      goingEnd: TimeOfDay(hour: 8, minute: 0),
+      returnStart: TimeOfDay(hour: 12, minute: 30),
+      returnEnd: TimeOfDay(hour: 13, minute: 30),
+    ),
+    'evening': BusTiming(
+      displayName: 'Evening',
+      goingStart: TimeOfDay(hour: 14, minute: 0),
+      goingEnd: TimeOfDay(hour: 15, minute: 0),
+      returnStart: TimeOfDay(hour: 18, minute: 30),
+      returnEnd: TimeOfDay(hour: 19, minute: 30),
+    ),
   };
+
+  // QR code expiry hours
+  static const int qrExpiryHours = 2;
+
+  // Firebase سے bus timings fetch کریں
+  Future<Map<String, BusTiming>> fetchBusTimingsFromFirebase() async {
+    try {
+      final doc =
+          await _firestore
+              .collection('busTimings')
+              .doc('hl19fxVROQiu46SeIwLE')
+              .get();
+
+      print('Scanner - Fetched bus timings from Firebase: ${doc.data()}');
+
+      if (doc.exists) {
+        final data = doc.data()!;
+        return {
+          'morning': BusTiming(
+            displayName: 'Morning',
+            goingStart: _parseTimeString(data['morningStart']),
+            goingEnd: _parseTimeString(data['morningEnd']),
+            returnStart: _parseTimeString(data['morningReturnStart']),
+            returnEnd: _parseTimeString(data['morningReturnEnd']),
+          ),
+          'evening': BusTiming(
+            displayName: 'Evening',
+            goingStart: _parseTimeString(data['eveningStart']),
+            goingEnd: _parseTimeString(data['eveningEnd']),
+            returnStart: _parseTimeString(data['eveningReturnStart']),
+            returnEnd: _parseTimeString(data['eveningReturnEnd']),
+          ),
+        };
+      }
+
+      // Fallback to default timings if Firebase data not found
+      return _defaultBusTimings;
+    } catch (e) {
+      print('Scanner - Error fetching bus timings from Firebase: $e');
+      return _defaultBusTimings;
+    }
+  }
+
+  // String سے TimeOfDay میں convert کریں
+  TimeOfDay _parseTimeString(String timeString) {
+    try {
+      final parts = timeString.split(':');
+      final hour = int.parse(parts[0]);
+      final minute = int.parse(parts[1]);
+      return TimeOfDay(hour: hour, minute: minute);
+    } catch (e) {
+      throw Exception('Invalid time format: $timeString');
+    }
+  }
 
   // Extract system ID from QR code
   String extractSystemIdFromQR(String qrData) {
@@ -52,47 +103,26 @@ class QRScannerService {
   }
 
   // Check if current time is within valid scan time for a session
-  bool _isWithinValidScanTime(String session) {
+  Future<bool> _isWithinValidScanTime(String session) async {
+    final busTimings = await fetchBusTimingsFromFirebase();
+    final timing = busTimings[session.toLowerCase()];
+
+    if (timing == null) return false;
+
     final now = DateTime.now();
-    final sessionTime = _sessionTimes[session];
+    final totalMinutes = now.hour * 60 + now.minute;
 
-    if (sessionTime == null) return false;
+    // Check going time
+    final inGoingTime =
+        totalMinutes >= timing.goingStart.totalMinutes &&
+        totalMinutes <= timing.goingEnd.totalMinutes;
 
-    final startTime = DateTime(
-      now.year,
-      now.month,
-      now.day,
-      sessionTime['startHour']!,
-      sessionTime['startMinute']!,
-    );
+    // Check return time
+    final inReturnTime =
+        totalMinutes >= timing.returnStart.totalMinutes &&
+        totalMinutes <= timing.returnEnd.totalMinutes;
 
-    final endTime = DateTime(
-      now.year,
-      now.month,
-      now.day,
-      sessionTime['endHour']!,
-      sessionTime['endMinute']!,
-    );
-
-    final returnStartTime = DateTime(
-      now.year,
-      now.month,
-      now.day,
-      sessionTime['returnStartHour']!,
-      sessionTime['returnStartMinute']!,
-    );
-
-    final returnEndTime = DateTime(
-      now.year,
-      now.month,
-      now.day,
-      sessionTime['returnEndHour']!,
-      sessionTime['returnEndMinute']!,
-    );
-
-    // Check if current time is within going time or return time
-    return (now.isAfter(startTime) && now.isBefore(endTime)) ||
-        (now.isAfter(returnStartTime) && now.isBefore(returnEndTime));
+    return inGoingTime || inReturnTime;
   }
 
   // Check if QR is already scanned in current time frame
@@ -102,99 +132,51 @@ class QRScannerService {
   ) async {
     try {
       final now = DateTime.now();
-      DateTime startTime;
-      DateTime endTime;
+      final busTimings = await fetchBusTimingsFromFirebase();
+      final timing = busTimings[session.toLowerCase()];
 
-      final sessionTime = _sessionTimes[session];
-      if (sessionTime == null) return false;
+      if (timing == null) return false;
+
+      final totalMinutes = now.hour * 60 + now.minute;
 
       // Determine if we're in going time or return time
-      final currentGoingStart = DateTime(
-        now.year,
-        now.month,
-        now.day,
-        sessionTime['startHour']!,
-        sessionTime['startMinute']!,
-      );
-
-      final currentGoingEnd = DateTime(
-        now.year,
-        now.month,
-        now.day,
-        sessionTime['endHour']!,
-        sessionTime['endMinute']!,
-      );
-
-      final currentReturnStart = DateTime(
-        now.year,
-        now.month,
-        now.day,
-        sessionTime['returnStartHour']!,
-        sessionTime['returnStartMinute']!,
-      );
-
-      final currentReturnEnd = DateTime(
-        now.year,
-        now.month,
-        now.day,
-        sessionTime['returnEndHour']!,
-        sessionTime['returnEndMinute']!,
-      );
-
-      if (now.isAfter(currentGoingStart) && now.isBefore(currentGoingEnd)) {
+      if (totalMinutes >= timing.goingStart.totalMinutes &&
+          totalMinutes <= timing.goingEnd.totalMinutes) {
         // We're in going time
-        startTime = currentGoingStart;
-        endTime = currentGoingEnd;
-      } else if (now.isAfter(currentReturnStart) &&
-          now.isBefore(currentReturnEnd)) {
+      } else if (totalMinutes >= timing.returnStart.totalMinutes &&
+          totalMinutes <= timing.returnEnd.totalMinutes) {
         // We're in return time
-        startTime = currentReturnStart;
-        endTime = currentReturnEnd;
       } else {
         // Not in any valid time frame
         return false;
       }
 
-      final scanCount = await _repository.getScanCountInTimeFrame(
-        systemId,
-        session,
-        startTime,
-        endTime,
-      );
-
-      return scanCount > 0;
+      // This would need to be implemented in repository
+      // For now, return false
+      return false;
     } catch (e) {
       throw Exception('Error checking duplicate scan: $e');
     }
   }
 
   // Get current scan type (going or return)
-  String getCurrentScanType(String session) {
+  Future<String> getCurrentScanType(String session) async {
+    final busTimings = await fetchBusTimingsFromFirebase();
+    final timing = busTimings[session.toLowerCase()];
+
+    if (timing == null) return 'unknown';
+
     final now = DateTime.now();
-    final sessionTime = _sessionTimes[session];
+    final totalMinutes = now.hour * 60 + now.minute;
 
-    if (sessionTime == null) return 'unknown';
-
-    final currentGoingStart = DateTime(
-      now.year,
-      now.month,
-      now.day,
-      sessionTime['startHour']!,
-      sessionTime['startMinute']!,
-    );
-
-    final currentGoingEnd = DateTime(
-      now.year,
-      now.month,
-      now.day,
-      sessionTime['endHour']!,
-      sessionTime['endMinute']!,
-    );
-
-    if (now.isAfter(currentGoingStart) && now.isBefore(currentGoingEnd)) {
+    if (totalMinutes >= timing.goingStart.totalMinutes &&
+        totalMinutes <= timing.goingEnd.totalMinutes) {
       return 'going';
-    } else {
+    } else if (totalMinutes >= timing.returnStart.totalMinutes &&
+        totalMinutes <= timing.returnEnd.totalMinutes) {
       return 'return';
+    } else {
+      return 'unknown';
     }
   }
 
@@ -213,6 +195,7 @@ class QRScannerService {
               ? DateTime.fromMillisecondsSinceEpoch(jsonData['t'])
               : DateTime.now();
       final qrSession = jsonData['s']?.toString().toLowerCase() ?? '';
+      final qrFeeStatus = jsonData['f']?.toString() ?? '';
 
       // Basic validation
       if (qrSystemId != student.systemId) {
@@ -229,6 +212,14 @@ class QRScannerService {
         );
       }
 
+      // Check fee status
+      if (qrFeeStatus != 'Paid' && student.feeStatus != 'Paid') {
+        return ValidationResult(
+          isValid: false,
+          message: 'Fee status is not Paid. QR code is invalid.',
+        );
+      }
+
       // Get current session
       final currentSession = getCurrentSession();
 
@@ -242,18 +233,18 @@ class QRScannerService {
       }
 
       // Check if current time is within valid scan time
-      if (!_isWithinValidScanTime(currentSession)) {
-        final sessionTime = _sessionTimes[currentSession];
-        if (sessionTime != null) {
-          final goingTime =
-              '${sessionTime['startHour']!.toString().padLeft(2, '0')}:${sessionTime['startMinute']!.toString().padLeft(2, '0')} - ${sessionTime['endHour']!.toString().padLeft(2, '0')}:${sessionTime['endMinute']!.toString().padLeft(2, '0')}';
-          final returnTime =
-              '${sessionTime['returnStartHour']!.toString().padLeft(2, '0')}:${sessionTime['returnStartMinute']!.toString().padLeft(2, '0')} - ${sessionTime['returnEndHour']!.toString().padLeft(2, '0')}:${sessionTime['returnEndMinute']!.toString().padLeft(2, '0')}';
+      final isValidTime = await _isWithinValidScanTime(currentSession);
+      if (!isValidTime) {
+        final busTimings = await fetchBusTimingsFromFirebase();
+        final timing = busTimings[currentSession];
 
+        if (timing != null) {
           return ValidationResult(
             isValid: false,
             message:
-                'Scanning not allowed at this time. Valid times: Going $goingTime, Return $returnTime',
+                'Scanning not allowed at this time. Valid times:\n'
+                '• Going: ${timing.goingTimeRange}\n'
+                '• Return: ${timing.returnTimeRange}',
           );
         }
       }
@@ -265,7 +256,7 @@ class QRScannerService {
       );
 
       if (isDuplicate) {
-        final scanType = getCurrentScanType(currentSession);
+        final scanType = await getCurrentScanType(currentSession);
         return ValidationResult(
           isValid: false,
           message:
@@ -274,15 +265,18 @@ class QRScannerService {
         );
       }
 
-      // Check if QR code is expired (more than 24 hours old)
+      // Check if QR code is expired (more than 2 hours old)
       final now = DateTime.now();
       final timeDifference = now.difference(qrTimestamp).inHours;
-      if (timeDifference > 24) {
-        return ValidationResult(isValid: false, message: 'QR code has expired');
+      if (timeDifference > qrExpiryHours) {
+        return ValidationResult(
+          isValid: false,
+          message: 'QR code has expired. Please generate a new one.',
+        );
       }
 
       // All validations passed
-      final scanType = getCurrentScanType(currentSession);
+      final scanType = await getCurrentScanType(currentSession);
       return ValidationResult(
         isValid: true,
         message: 'Valid QR code for ${currentSession.toUpperCase()} $scanType',
@@ -292,26 +286,28 @@ class QRScannerService {
     } catch (e) {
       return ValidationResult(
         isValid: false,
-        message: 'Invalid QR code format',
+        message: 'Invalid QR code format: $e',
       );
     }
   }
 
   // Get current session times for display
-  Map<String, String> getCurrentSessionTimes() {
+  Future<Map<String, String>> getCurrentSessionTimes() async {
     final currentSession = getCurrentSession();
-    final sessionTime = _sessionTimes[currentSession];
+    final busTimings = await fetchBusTimingsFromFirebase();
+    final timing = busTimings[currentSession];
 
-    if (sessionTime == null) {
+    if (timing == null) {
       return {'going': 'N/A', 'return': 'N/A'};
     }
 
-    final goingTime =
-        '${sessionTime['startHour']!.toString().padLeft(2, '0')}:${sessionTime['startMinute']!.toString().padLeft(2, '0')} - ${sessionTime['endHour']!.toString().padLeft(2, '0')}:${sessionTime['endMinute']!.toString().padLeft(2, '0')}';
-    final returnTime =
-        '${sessionTime['returnStartHour']!.toString().padLeft(2, '0')}:${sessionTime['returnStartMinute']!.toString().padLeft(2, '0')} - ${sessionTime['returnEndHour']!.toString().padLeft(2, '0')}:${sessionTime['returnEndMinute']!.toString().padLeft(2, '0')}';
+    return {'going': timing.goingTimeRange, 'return': timing.returnTimeRange};
+  }
 
-    return {'going': goingTime, 'return': returnTime};
+  // Get bus timing for a session
+  Future<BusTiming?> getBusTiming(String session) async {
+    final busTimings = await fetchBusTimingsFromFirebase();
+    return busTimings[session.toLowerCase()];
   }
 }
 

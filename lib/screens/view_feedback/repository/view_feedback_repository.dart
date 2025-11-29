@@ -3,19 +3,26 @@ import '../model/feedback_model.dart';
 
 class ViewFeedbackRepository {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  static const int pageSize = 10; // 10 records per page
+  static const int pageSize = 10;
 
   // New method for pagination
   Future<List<ViewFeedback>> getFeedbacksPaginated({
     required String userId,
+    String? userType,
     required DocumentSnapshot? lastDocument,
   }) async {
     try {
-      Query query = _firestore
-          .collection('feedback')
-          .where('userId', isEqualTo: userId)
-          .orderBy('createdAt', descending: true)
-          .limit(pageSize);
+      Query query =
+          userType == 'admin'
+              ? _firestore
+                  .collection('feedback')
+                  .orderBy('createdAt', descending: true)
+                  .limit(pageSize)
+              : _firestore
+                  .collection('feedback')
+                  .where('userId', isEqualTo: userId)
+                  .orderBy('createdAt', descending: true)
+                  .limit(pageSize);
 
       // If lastDocument is provided, start after it
       if (lastDocument != null) {
