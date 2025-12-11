@@ -30,7 +30,7 @@ class QRService {
 
   // QR code expiry hours
   static const int qrExpiryHours = 2;
-  static const String requiredFeeStatus = 'Paid';
+  static const String requiredFeeStatus = 'Verified';
 
   Future<Map<String, BusTiming>> fetchBusTimingsFromFirebase() async {
     try {

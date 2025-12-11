@@ -103,7 +103,7 @@ class ScanResultDialog extends StatelessWidget {
                     'Fee Status: ${result.student.feeStatus}',
                     style: TextStyle(
                       color:
-                          result.student.feeStatus == 'Paid'
+                          result.student.feeStatus == 'Verified'
                               ? Colors.green
                               : Colors.red,
                       fontWeight: FontWeight.w500,

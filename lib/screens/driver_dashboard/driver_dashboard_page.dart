@@ -16,9 +16,12 @@ class DriverDashboardPage extends GetView<DriverDashboardController> {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       drawer: DriverCustomDrawer(controller: controller),
-      body: SafeArea(
-        child: Column(
-          children: [_buildAppBar(), Expanded(child: _buildBody())],
+      body: RefreshIndicator(
+        onRefresh: () async => controller.refreshData(),
+        child: SafeArea(
+          child: Column(
+            children: [_buildAppBar(), Expanded(child: _buildBody())],
+          ),
         ),
       ),
       floatingActionButton: _buildFloatingActionButton(),

@@ -97,7 +97,7 @@ class GenerateQrCodeController extends GetxController {
         return;
       }
 
-      if (studentData.value!.feeStatus != 'Paid') {
+      if (studentData.value!.feeStatus != 'Verified') {
         errorMessage.value = 'Fee status is not Paid. Cannot generate QR code.';
         return;
       }

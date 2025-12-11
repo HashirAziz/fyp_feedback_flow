@@ -158,7 +158,7 @@ class QRGeneratorScreen extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color:
-                          student.feeStatus == 'Paid'
+                          student.feeStatus == 'Verified'
                               ? AppColors.successColor.withValues(alpha: 0.1)
                               : AppColors.errorColor.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(4),
@@ -167,7 +167,7 @@ class QRGeneratorScreen extends StatelessWidget {
                       'Fee: ${student.feeStatus}',
                       style: TextStyle(
                         color:
-                            student.feeStatus == 'Paid'
+                            student.feeStatus == 'Verified'
                                 ? AppColors.successColor
                                 : AppColors.errorColor,
                         fontSize: 12,
@@ -190,7 +190,7 @@ class QRGeneratorScreen extends StatelessWidget {
 
     return Obx(() {
       final student = qrController.studentData.value;
-      final canGenerate = student?.feeStatus == 'Paid';
+      final canGenerate = student?.feeStatus == 'Verified';
       final canGenerateNow = qrController.canGenerateNow.value;
 
       return Column(

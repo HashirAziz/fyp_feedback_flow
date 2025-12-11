@@ -68,7 +68,6 @@ class QRScannerService {
     }
   }
 
-  // String سے TimeOfDay میں convert کریں
   TimeOfDay _parseTimeString(String timeString) {
     try {
       final parts = timeString.split(':');
@@ -213,10 +212,10 @@ class QRScannerService {
       }
 
       // Check fee status
-      if (qrFeeStatus != 'Paid' && student.feeStatus != 'Paid') {
+      if (qrFeeStatus != 'Verified' && student.feeStatus != 'Verified') {
         return ValidationResult(
           isValid: false,
-          message: 'Fee status is not Paid. QR code is invalid.',
+          message: 'Fee status is not Verified. QR code is invalid.',
         );
       }
 
